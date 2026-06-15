@@ -1,0 +1,30 @@
+
+Fully connected layers are an example of the classic topology of connections between neurons, as seen in Multilayer Perceptron (MLP) networks (see \cite{Haykin}). A characteristic feature of this topology is the dense connection scheme between neurons, where each neuron is connected to every element of the input array, and the outputs of the neurons (output array) constitute the input data array for the following layer (see Fig.~\ref{fig_fully}).
+\begin{figure}[!ht]
+\centering
+\includegraphics[scale=0.7]{figures/fully_connected_layer.png}
+\caption{The topology of connections for one fully connected layer for the $f_{i}$ size of input array and a number of $m_i$ neurons.}
+\label{fig_fully}
+\end{figure}
+The input to the $i$-th fully connected layer is a one-dimensional array of size $f_i$. Within the layer, there are $m_i$ neurons. Each neuron first calculates the weighted sum (using neuron parameters) of the input data, then a bias parameter is added to the resulting sum, and it is processed with the selected activation function. The obtained value is the response of a single neuron. At the output, a one-dimensional array is obtained with the number of elements $f_{i+1}\!=\!m_i$. Based on the operation of a fully connected layer, we can evaluate the number of additions using formula:
+\begin{eqnarray}
+L^{F(i)}_{ADD}\!=\!m_i(f_i\!-\!1)\!+\!m_i\!=\!m_if_i,
+\label{eq_fully_add}
+\end{eqnarray}
+where the second term describes bias additions. Similarly, the formula allowing to calculate a number of multiplication can be described as:
+\begin{eqnarray}
+L^{F(i)}_{MUL}\!=\!m_if_i.
+\label{eq_fully_mul}
+\end{eqnarray}
+Another important factor is the number of parameters within a layer, which equals:
+\begin{eqnarray}
+L^{F(i)}_{PAR}\!=\!m_i(f_i\!+\!1).
+\label{eq_fully_par}
+\end{eqnarray}
+The output of each neuron within the layer goes through the activation function. Therefore, the number of activation function calculations equals:
+\begin{eqnarray}
+L^{F(i)}_{ACT}\!=\!m_i.
+\label{eq_fully_act}
+\end{eqnarray}
+In this way, formulas (\ref{eq_fully_add}) to (\ref{eq_fully_act}) fully define the computational complexity and the number of trained parameters characteristic of a single fully connected layer.
+

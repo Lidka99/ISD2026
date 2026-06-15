@@ -1,0 +1,28 @@
+The building blocks of Convolutional Neural Networks (CNNs) are convolutional and pooling layers. The role of convolutional layers is to process volumes of data using sets of three-dimensional filters to recognize image features crucial for the given task. Pooling layers reduce the spatial dimensions of the input data, enabling convolutional filters to indirectly operate on features coming from larger parts of the input data. This allows for the implementation of the paradigm of hierarchical image data processing at different levels of abstraction (see \cite{VenkatesanLi}). Pooling layers are not parameterized and are not subject to compression. The operation of a convolutional layer is depicted in Fig.~\ref{fig_conv}.
+\begin{figure}[!ht]
+\centering
+\includegraphics[scale=0.7]{figures/conv_layer.png}
+\caption{The operation of $i$-th convolution layer on input data volume with size $l_i\!\times\!k_i\!\times\!d_i$ and a number of $n_i$ filters of sizes $s_i\!\times\!s_i$.}
+\label{fig_conv}
+\end{figure}
+
+At the input to the $i$-th convolutional layer, we have an input volume, which can be an image or a latent representation within the network, with dimensions $l_i\!\times\!k_i\!\times\!d_i$. Inside the layer, $n_i$ individual convolution operations are computed between the input volume and $n_i$ filters (kernels) of size $s_i\!\times\!s_i\!\times\!d_i$. It is assumed (for the purposes of this section) that the convolution does not change the spatial dimensions of the input data (which requires zero-padding), and hence, $l_{i+1}\!=\!l_i$ and $k_{i+1}\!=\!k_i$. The feature dimension of the output volume is equal to the number of filters in the layer, i.e., $d_{i+1}\!=\!n_i$. Regarding the computational complexity, the number of addition operations (ADD) within the $i$-th convolution layer ($C(i)$) can be evaluated using the following formula:
+\begin{eqnarray}
+L^{C(i)}_{ADD}\!=\!l_ik_in_i(s^2_id_i\!-\!1)\!+\!l_ik_in_i\!=\!l_ik_in_is^2_id_i,
+\label{eq_conv_add}
+\end{eqnarray}
+where the additional term describes the number of additions required for bias implementation. The number of multiplication operations can be calculated using the following formula:
+\begin{eqnarray}
+L^{C(i)}_{MUL}\!=\!l_ik_in_is^2_id_i.
+\label{eq_conv_mul}
+\end{eqnarray}
+As we can see, both formulas are identical. 
+
+Another important factor describing a convolutional layer is the number of parameters (PAR) that are subject to adjustment during the training process. This number can be calculated using the following formula:
+\begin{eqnarray}
+L^{C(i)}_{PAR}\!=\!n_is^2_id_i+n_i\!=\!n_i(s^2_id_i\!+\!1),
+\label{eq_conv_par}
+\end{eqnarray}
+where the additional term describes the number of bias parameters.
+
+The introduced formulas (\ref{eq_conv_add}), (\ref{eq_conv_mul}), and (\ref{eq_conv_par}) fully describe convolutional layers from the perspective of computational complexity and the number of parameters. Additionally, both computational complexity and the number of parameters can be reduced using the proposed technique. It should be noted that activation functions are not considered here, as the proposed approach to compression of convolutional layers operates on a layer-wise basis and does not change the number of activation function calculations. Activation functions can be considered as individual layers following convolutional layers, and they are not subject to compression.

@@ -1,0 +1,68 @@
+
+The aim of compressing convolutional layers is to reduce the number of parameters, which translates into a smaller model size and a decrease in the number of arithmetic operations (i.e., additions and multiplications). In the proposed method, this goal is achieved by approximating a number of $n_i$ filters $F^{(i)}_u$ for $u\!=\!0,1,\dots,n_i\!-\!1$ of the $i$-th convolutional layer with a linear combination of a smaller number $p_i$ (i.e., $p_i\!\ll\!n_i$) of the so-called prototype filters $P^{(i)}_v$ for $v\!=\!0,1,\dots,p_i\!-\!1$ (see Fig.~\ref{fig_conv_approx}). The prototype filters have the same size $s_i\!\times\!s_i\!\times\!d_i$ as the layer filters, and the linear combination coefficients $c_{uv}$ are stored in a matrix with $n_i\!\times\!p_i$ elements. The mentioned approximation can be described using the following formula:
+\begin{eqnarray}
+\overline{F}^{(i)}_u\!=\!\sum_{v=0}^{p_i-1}c^{(i)}_{uv}P^{(i)}_v
+\end{eqnarray}
+for $u\!=\!0,1,\dots,n_i\!-\!1$. Both the prototype filter forms and the linear combination coefficients are determined experimentally using a gradient optimization technique aimed at minimizing the Mean Absolute Error (MAE) calculated between the actual filters $F^{(i)}_u$ and their approximated variants $\overline{F}^{(i)}_u$.
+\begin{figure*}[!ht]
+\centering
+\includegraphics[scale=0.8]{figures/filters_approx.png}
+\caption{The diagram illustrating the approximation of layer filters as linear combinations of prototype filters (we skip layer index $i$ in the numbers of filters $n_i$ and $p_i$ for the purpose of readability).}
+\label{fig_conv_approx}
+\end{figure*}
+It should be noted that the proposed technique of reducing a number of parameters for a convolution layer is applied individually to each layer in the deep model.
+
+\subsection{Practical realization}
+
+An essential feature of the approximation technique is its implementation feasibility. Let the input data to the $i$-th convolution layer be a volume of size $l_i \times k_i \times d_i$. The processing of this input data with the approximate filters $\overline{F}^{(i)}_u$ can be divided into two stages. First, the input data is processed with prototype filters in a convolutional layer containing $p_i$ filters $P^{(i)}_u$ for $u = 0, 1, \dots, p_i - 1$, without bias and using a linear activation function. This produces a data volume of size $l_i \times k_i \times p_i$. The second step involves calculating linear combinations of the prototype filters, which is implemented using a {\it pointwise convolution}, i.e., a convolutional layer with $n_i$ filters, each of size $1 \times 1 \times p_i$. These filters contain the values of the linear combination coefficients $c^{(i)}_{uv}$, where $u$ is the filter index ($u = 0, 1, \dots, n_i - 1$) and $v$ is the index of the element within a filter ($v = 0, 1, \dots, p_i - 1$). This layer should include the same bias coefficients as the approximated layer, and the activation function should also match that of the approximated layer. This demonstrates that the applied approximation can be implemented using the same mechanism as the original layer's computation.
+
+\subsection{Compression efficiency}
+
+The compression efficiency of the method can be evaluated by comparing the number of parameters required by the approximate and original filters, as well as the number of arithmetic operations, such as additions and multiplications. The number of parameters required for the prototype filters and their linear combinations can be expressed by the following formula:
+\begin{eqnarray}
+L^{A(i)}_{PAR}\!=\!p_i(s^2_id_i\!+\!n_i)\!+\!n_i,
+\label{eq_conv_approx_par}
+\end{eqnarray}
+where the second term describes the number of bias parameters. By comparing formula (\ref{eq_conv_par}), which specifies the number of parameters required by a convolution layer, with (\ref{eq_conv_approx_par}), we can compute the compression ratio associated with the considered compression technique as:
+\begin{eqnarray}
+r^{C(i)}_{PAR}\!=\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2_id_i\!+\!1}{s^2_id_i\!+\!n_i\!+\!\displaystyle\left(\frac{n_i}{p_i}\right)}\right).
+\label{eq_conv_par_ratio}
+\end{eqnarray}
+Assuming that the product $s^2_i d_i$ is dominant, and $n_i$ is close to $d_i$, we can infer that the compression efficiency of the method is approximately:
+\begin{eqnarray}
+r^{C(i)}_{PAR}\!\approx\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2}{s^2_i\!+\!1}\right).
+\label{eq_conv_par_ratio_approx}
+\end{eqnarray}
+However, even for $s_i\!\geq\!3$, the bracketed term in (\ref{eq_conv_par_ratio_approx}) remains close to one. Therefore, we can approximate the ratio as $(n_i/p_i)$. Let us consider the following example showing how the model's  compression ratio influences the number of arithmetic operations involved in its computations.\vspace{0.25cm}
+
+\noindent{\bf Example.}\newline\vspace{-0.2cm}
+
+For $n_i = 64$ filters of size $s_i = 3$, an input data volume with $d_i = 128$ features, and $p_i = 32$ prototype filters, we obtain the ratio $r^{C(i)}_{PAR} \approx 1.89$.\vspace{0.25cm}
+
+Reducing the number of parameters allows scaling down the size of a deep model, but it also decreases the number of arithmetic operations. The number of additions required to process input data with approximate filters $\overline{F}^{(i)}_u$ can be calculated as:
+\begin{eqnarray}
+L^{A(i)}_{ADD}\!=\!l_ik_ip_i(s^2_id_i+n_i-1).
+\label{eq_conv_approx_add}
+\end{eqnarray}
+Similarly, the ratio of the reduction in the number of additions can be calculated as:
+\begin{eqnarray}
+r^{C(i)}_{ADD}\!=\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2_id_i}{s^2_id_i\!+\!n_i\!+\!1}\right).
+\label{eq_conv_add_ratio}
+\end{eqnarray}
+Using the same reasoning, we can conclude that this ratio is approximately equal to $(n_i/p_i)$.\vspace{0.25cm}
+
+In the same way, it is possible to calculate the number of multiplications required by the approximate filters, as follows:
+\begin{eqnarray}
+L^{A(i)}_{MUL}\!=\!l_ik_ip_i(s^2_id_i+n_i).
+\label{eq_conv_approx_add}
+\end{eqnarray}
+And we can also calculate the reduction ratio in the number of multiplications as:
+\begin{eqnarray}
+r^{C(i)}_{MUL}\!=\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2_id_i}{s^2_id_i\!+\!n_i}\right)\!\approx\!\frac{n_i}{p_i}.
+\label{eq_conv_add_ratio}
+\end{eqnarray}
+\vspace{0.1cm}
+
+From the presented analysis of the parameters and computational complexity of the approximated filters, we can conclude that it is possible to achieve a reduction in both the size and the number of computations of a convolutional layer, approximately equal to the ratio $(n_i/p_i)$.
+
+

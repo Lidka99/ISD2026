@@ -1,0 +1,154 @@
+\documentclass[journal]{IEEEtai}
+\usepackage{amsmath,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{array}
+\usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+\definecolor{color_question}{RGB}{255,0,255}
+\definecolor{color_correction}{RGB}{0,0,255}
+\newcommand{\qq}[1]{\textcolor{color_question}{#1}}
+\newcommand{\ww}[1]{\textcolor{color_correction}{#1}}
+
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+% updated with editorial comments 8/9/2021
+
+\begin{document}
+
+\title{An In-Depth Approach to Compressing Deep Neural Models: Structural Sparsification, Quantization, and Entropy Coding}
+
+\author{Dariusz Puchala,~\IEEEmembership{Senior Member, IEEE}, Kamil Stokfiszewski,~\IEEEmembership{Member, IEEE}
+        % <-this % stops a space
+\thanks{Dariusz Puchala and Kamil Stokfiszewski are with the Institute of Information Technology, Lodz University of Technology, 94-056, Lodz, Poland (e-mail: dariusz.puchala@p.lodz.pl; kamil.stokfiszewski@p.lodz.pl). }% <-this % stops a space
+\thanks{Manuscript received April 19, 2021; revised August 16, 2021.}}
+
+
+% The paper headers
+\markboth{JOURNAL OF IEEE TRANSACTIONS ON ARTIFICIAL INTELLIGENCE,~Vol.~xx, No.~x, xx}%
+{Puchala and Stokfiszewski: An In-Depth Approach to Compressing Deep Neural Models}
+
+\IEEEpubid{0000--0000/00\$00.00~\copyright~2021 IEEE}
+% Remember, if you use this you must call \IEEEpubidadjcol in the second
+% column for its text to clear the IEEEpubid mark.
+
+\maketitle
+
+\begin{abstract}
+Deep neural networks, because of their high efficiency, are widely used in the tasks of data processing and analysis. However, a major disadvantage of deep neural models lies in their substantial sizes, imposing significant memory requirements on data processing, storage, and transmission systems. It is well known that such memory demands can be significantly diminished with the aid of structural sparsification, i.e., approximation of convolutional kernels and sparse neural layers, and network parameters quantization along with entropy coding. In this paper, we consider a combined, holistic approach utilizing all of the mentioned techniques to reduce the size of two-stage deep neural model constructed with convolutional and fully connected neural networks. Deep neural models with such topologies are used for image classification. The aim of the paper is an experimental verification to what extent the combination of the mentioned techniques allows for model size reduction, i.e. model compression, with a small and acceptable loss of classification efficiency. Experimental studies are carried out, and final conclusions are drawn. The quantitative results show that in the considered scenarios it is possible to reduce the size of a neural model approximately 66 times with an increase in classification accuracy of around 1.2\% due to the regularization properties of the proposed method.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Deep neural networks, deep models compression, sparse neural structures, quantization, entropy coding, image classification. \vspace{-0.2cm}
+\end{IEEEkeywords}
+
+%-----------------------------------------------------------------------------------------------------------------------------
+% Introduction section of the paper 
+% last modified on: 01.08.2024 by KS
+
+\section{Introduction}
+%\input{introduction}
+\input{introduction}
+
+%-----------------------------------------------------------------------------------------------------------------------------
+% Related work section
+% last modified on: 01.08.2024 by KS
+
+\section{Related work}
+%\input{related_work}
+\input{related_work}
+
+%-----------------------------------------------------------------------------------------------------------------------------
+% Convolutional layers
+% last modified on: 20.07.2024 by DP
+
+\section{Convolutional layers}
+\input{convolution_layers}
+
+%-----------------------------------------------------------------------------------------------------------------------------
+% Convolutional layers
+% last modified on: 20.07.2024 by DP
+
+\section{Fully connected layers}
+\input{fully_connected_layers}
+
+%----------------------------------------------------------------------------------------------------------------------------------------------
+% Definition of models used in experiments
+% last modified on: 15.05.2024
+
+\section{Description of deep neural models used for compression}
+\input{deep_models}
+
+%----------------------------------------------------------------------------------------------------------------------------------------------
+% Approximation of convolution layer
+% last modified on: 20.07.2024
+
+\section{Compression of a convolutional layer}
+\input{approx_conv}
+
+%----------------------------------------------------------------------------------------------------------------------------------------------
+% Approximation of fully connected layers
+% last modified on: 20.07.2024
+
+\section{Compression of fully connected layers}
+\input{approx_fully}
+
+%----------------------------------------------------------------------------------------------------------------------------------------------
+% The proposed network compression method
+% last modified on: 20.07.2024
+
+\section{The proposed method for compression of Deep Neural Networks}
+\input{proposed_method}
+
+%----------------------------------------------------------------------------------------------------------------------------------------------
+
+\section{Experimental analysis}
+\input{experimental_analysis}
+
+\vspace{-0.4cm}
+\section{Conclusion}
+\input{conclusions}
+
+%\begin{thebibliography}{1}
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+%\end{thebibliography}
+
+\newpage
+
+%\section{Biography Section}
+% If you have an EPS/PDF photo (graphicx package needed), extra braces are
+%  needed around the contents of the optional argument to biography to prevent
+%  the LaTeX parser from getting confused when it sees the complicated
+%  $\backslash${\tt{includegraphics}} command within an optional argument. (You can create
+%  your own custom macro containing the $\backslash${\tt{includegraphics}} command to make things
+%  simpler here.)
+ 
+%\vspace{11pt}
+
+% \bf{If you include a photo:}\vspace{-33pt}
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{./figures/D_Puchala.png}}]{Dariusz Puchala (M'12--SM'18)}
+received his M.Sc. (2001), Ph.D. (2008), and D.Sc. (2017) in Information Technology from Lodz University of Technology, Poland. Since 2001, he has been dedicated to research at the Institute of Information Technology, Lodz University of Technology, where he currently serves as an Associate Professor. Over the years, he has held various academic positions, including a lecturer and an assistant professor at Lodz University of Technology, and a lecturer at the State Academy of Applied Sciences in Wloclawek, Poland. In 2024, he will be a visiting academic at Texas A\&M University, Central Texas, Killeen, USA. His research interests span lossless and lossy data compression, image processing, artificial intelligence (with a focus on deep neural networks), and parallel computing using GPUs. Dr. Puchala has authored or co-authored over $50$ publications in the field of Computer Science and Information Technology.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]
+{./figures/K_Stokfiszewski.png}}]{Kamil Stokfiszewski} (M'18) is an assistant professor of Information Technology 
+in the Institute of Information Technology at the Lodz University of Technology, Lodz, Poland.
+He received his MSc degree in 2001 and PhD degree in in 2010, both in Computer Science form the same University.
+He held few academic positions, including lecturer at the State Academy of Applied Sciences in Wloclawek,Poland, 
+and visiting academic at Texas A\&M University Central Texas in Killeen, TX, USA in 2024.
+His scientific interests include: digital signal and image processing, image compression and encryption methods,
+artificial neural networks for signal processing and image compression, and massively parallel computations
+with graphics processing units.
+\end{IEEEbiography}
+
+\vfill
+
+\end{document}

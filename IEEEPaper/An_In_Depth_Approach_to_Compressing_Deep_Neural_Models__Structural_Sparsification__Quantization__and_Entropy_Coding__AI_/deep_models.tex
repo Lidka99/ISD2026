@@ -1,0 +1,75 @@
+
+In this paper, two deep convolutional neural network models were utilized and subsequently compressed, resulting in a reduction in the number of parameters. Both models are based on the widely recognized Visual Geometry Group (VGG-16) convolutional neural network, which is commonly used for image classification tasks. The number $16$ refers to the count of parameterized layers involved in the training process. The first model, used in our experiments to classify images from the CIFAR-10 dataset, is depicted in Fig.~\ref{fig_vgga}.
+\begin{figure*}[!ht]
+\centering
+\includegraphics[scale=0.35]{figures/fig_vgg16.png}
+\caption{The diagram presenting the deep neural model used in the task of CIFAR-10 dataset images classification.}
+\label{fig_vgga}
+\end{figure*}
+It is comprised of only $15$ parameterized layers but is inspired by the structure of the VGG-16 network, with the primary difference being the number of fully connected layers. The model, shown in Fig.~\ref{fig_vgga}, follows a two-stage design. The first stage (module), responsible for image feature extraction, consists of convolutional and max-pooling layers. All convolutional layers employ filters of size $3\!\times\!3$ elements, use ``same'' padding, and apply the ``ReLU'' activation function. The number of filters in successive layers are as follows: $64$ filters repeated $2$ times, $128$ filters repeated $2$ times, $256$ filters repeated $3$ times, and $512$ filters repeated $6$ times. The max-pooling layers have a pool size of $2\!\times\!2$ elements. The fully connected classification stage of the network consists of two biased layers with $512$ and $10$ neurons, respectively. The activation function in the first fully connected layer is ``ReLU'', while the final layer uses ``softmax'', allowing the network's output to be interpreted as a probability distribution over $10$ possible classes. 
+The detailed numbers of parameters for each layer are presented in Table~\ref{tab_vgga}.
+%It comprises only $15$ parameterized layers but is inspired by the structure of the VGG-16 network. The only difference lies in the number of fully connected layers. The model shown in Fig.~\ref{fig_vgga} follows a two-stage design. The first stage responsible for image features extraction is composed of convolutional, and max-pooling layers. All convolutional layers used have filters of size $3\!\times\!3$ elements, use ``same'' padding, and ``ReLU'' activation function. The numbers of filters in the following layers are as follows: $64$ filters $2$ times, $128$  filters $2$ times, $256$ filters $3$ times, $512$ filters $6$ times. The max-pooling layers have the pool size of $2\!\times\!2$ elements. The fully connected classification stage of the network consists of two biased layers with $512$ and $10$ neurons, respectively. The activation function in the first layer is ``ReLU'', while the final layer uses ``softmax''. This allows the network's output to be interpreted as a probability distribution over the set of $10$ possible classes. The numbers of parameters for the following layers are described in Tab.~\ref{tab_vgga}.
+\begin{table}[ht!]
+\def\arraystretch{1.25}
+\centering
+\begin{tabular}{cr}
+\toprule
+Layer & Parameters \\ \hline
+Conv. layer 1     & $1\,792$ \\
+Conv. layer 2     & $36\,928$ \\
+Conv. layer 3     & $73\,856$ \\
+Conv. layer 4     & $147\,584$ \\
+Conv. layer 5     & $295\,168$ \\
+Conv. layer 6     & $590\,080$ \\
+Conv. layer 7     & $590\,080$ \\
+Conv. layer 8     & $1\,180\,160$ \\
+Conv. layer 9     & $2\,359\,808$ \\
+Conv. layer 10    & $2\,359\,808$ \\
+Conv. layer 11    & $2\,359\,808$ \\
+Conv. layer 12    & $2\,359\,808$ \\
+Conv. layer 13    & $2\,359\,808$ \\\hline
+Fully connected 1 & $262\,656$ \\
+Fully connected 2 & $5\,130$ \\ 
+\bottomrule
+\end{tabular}\vspace{0.25cm}
+\caption{The numbers of parameters in the following layers corresponding to the model used for classification of CIFAR-10 dataset.}
+\label{tab_vgga}
+\end{table}
+The number of parameters in the first stage equals $14\,714\,688$, in the second $267\,786$, and the total number of parameters for the model is $14\,982\,474$.
+
+The second model undergoing the compression process considered in this paper is the VGG-16 deep convolutional neural network, configured for image classification on the CIFAR-100 dataset. The dataset comprises images categorized into $100$ distinct classes. The structure of this model is illustrated in Fig.~\ref{fig_vggb}.
+\begin{figure*}[!ht]
+\centering
+\includegraphics[scale=0.35]{figures/fig_vgg19.png}
+\caption{The diagram presenting the VGG-16 deep neural model used in the task of CIFAR-100 dataset images classification.}
+\label{fig_vggb}
+\end{figure*}
+
+This is a two-stage model, where the first stage (module) consists of convolutional and max-pooling layers. It follows the same structure as the model shown in Fig.~\ref{fig_vgga}. It contains $13$ parameterized layers with a total of $14\,714\,688$ parameters. The second stage is the classifier, built with $3$ fully connected, biased layers, containing $4096$, $4096$, and $100$ neurons, respectively. The first two layers use the ``ReLU'' activation function, while the last one uses ``softmax'' activation. The number of parameters in the second stage (module) is $19\,292\,260$, bringing the total number of parameters in the model to $34\,006\,948$. The numbers of parameters for the VGG-16 model in the following layers are presented in Table~\ref{tab_vggb}.
+\begin{table}[ht!]
+\def\arraystretch{1.25}
+\centering
+\begin{tabular}{cr}
+\toprule
+Layer & Parameters \\ \hline
+Conv. layer 1     & $1\,792$ \\
+Conv. layer 2     & $36\,928$ \\
+Conv. layer 3     & $73\,856$ \\
+Conv. layer 4     & $147\,584$ \\
+Conv. layer 5     & $295\,168$ \\
+Conv. layer 6     & $590\,080$ \\
+Conv. layer 7     & $590\,080$ \\
+Conv. layer 8     & $1\,180\,160$ \\
+Conv. layer 9     & $2\,359\,808$ \\
+Conv. layer 10    & $2\,359\,808$ \\
+Conv. layer 11    & $2\,359\,808$ \\
+Conv. layer 12    & $2\,359\,808$ \\
+Conv. layer 13    & $2\,359\,808$ \\\hline
+Fully connected 1 & $2\,101\,248$ \\
+Fully connected 2 & $16\,781\,312$ \\ 
+Fully connected 3 & $409\,700$ \\ 
+\bottomrule
+\end{tabular}\vspace{0.25cm}
+\caption{The numbers of parameters in the following layers corresponding to the VGG-16 used for classification of the CIFAR-100 dataset.}
+\label{tab_vggb}
+\end{table}

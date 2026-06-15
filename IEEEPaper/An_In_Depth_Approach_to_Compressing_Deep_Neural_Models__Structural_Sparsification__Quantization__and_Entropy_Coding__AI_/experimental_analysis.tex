@@ -1,0 +1,313 @@
+In this section, we present and discuss the experimental results obtained in the task of compressing the two models described in Section V, which operate on the CIFAR-10 and CIFAR-100 datasets, respectively. In the first place, we present the results for CIFAR-10 dataset, followed by the results obtained for CIFAR-100. The aim of these experiments was to assess the effectiveness of the parameter reduction procedures outlined in Section VIII. In the next place, we further reduce the sizes of the approximated models by applying quantization and Huffman coding to the weights obtained after quantization. In addition to evaluating the method's efficiency in reducing the number of parameters (the sizes of models proportionally), we also present results regarding the reduction in the number of arithmetic operations.
+
+\subsection{The model used to classify CIFAR-10 dataset}\vspace{0.25cm}
+
+In this experiment, the first step was to train the baseline model on the CIFAR-10 dataset. The baseline model achieved an image classification accuracy of $99.26\%$ on the training set and $93.29\%$ on the test set. This model (see Section V) requires a total of $14\,982\,474$ parameters. Once the baseline model was trained it was possible to reduce the number of parameters by applying approximation of both convolutional and densely connected modules. 
+
+The convolutional module was approximated by applying Procedure 2 (see Section VIII) individually to each convolutional layer for the following values of acceptable errors, $\epsilon_F=\{0.003, 0.004, 0.005, 0.006\}$. In this manner, we tested four different values of $\epsilon_F$. The numbers of prototype filters required to achieve the level of each threshold $\epsilon_F$ for the following layers are shown in Table~\ref{tab_filters_cifar10}. It was arbitrarily assumed that these numbers should not be smaller than $32$.
+\begin{table}[ht!]
+\centering
+\caption{The numbers of filters in each convolutional layer of the baseline model and the numbers of prototype filters used for approximation of CIFAR-10 model at various values of $\epsilon_F$}\label{tab_filters_cifar10}
+\begin{tabular}{cccccc}
+\hline
+      &          & \multicolumn{4}{c}{$\epsilon_F$} \\\cmidrule{3-6}
+Layer & Baseline & $0.003$ & $0.004$ & $0.005$ & $0.006$ \\
+\hline
+$1$  & $64$  & $64$  & $64$  & $64$ & $64$ \\
+$2$  & $64$  & $54$  & $48$  & $40$ & $32$ \\
+$3$  & $128$ & $100$ & $80$  & $64$ & $52$ \\
+$4$  & $128$ & $100$ & $84$  & $66$ & $54$ \\
+$5$  & $256$ & $160$ & $120$ & $90$ & $64$ \\
+$6$  & $256$ & $140$ & $96$  & $62$ & $34$ \\
+$7$  & $256$ & $140$ & $96$  & $62$ & $34$ \\
+$8$  & $512$ & $108$ & $38$  & $32$ & $32$ \\
+$9$  & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$10$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$11$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$12$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$13$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+\hline
+\end{tabular}
+\end{table}
+
+By using the numbers of prototype filters in each convolutional layer, we can calculate the total numbers of additions ($L_{ADD}$), multiplications ($L_{MUL}$), parameters ($L_{PAR}$), and the model size in bytes (Size [B]) resulting from the reduction of parameter numbers for the approximation of the network's convolutional module. These results, along with the corresponding values calculated for the convolutional module of the baseline network, are presented in Table~\ref{tab_cifar10_results_approx_cnn}.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, and model sizes for the selected $\epsilon_F$ values for the approximation of the convolutional module in CIFAR-10 dataset classification, along with corresponding baseline network values.}\label{tab_cifar10_results_approx_cnn}
+\begin{tabular}{crrrr}
+\hline 
+$\epsilon_F$ & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & Size [B] \\
+\hline
+$0.003$ & $164\,308\,416$ & $164\,511\,744$ & $2\,308\,416$ & $9\,233\,664$ \\
+$0.004$ & $130\,377\,248$ & $130\,555\,904$ & $1\,791\,296$ & $7\,165\,184$ \\
+$0.005$ & $102\,260\,992$ & $102\,416\,384$ & $1\,518\,656$ & $6\,074\,624$ \\
+$0.006$ &  $79\,424\,896$ &  $79\,560\,704$	& $1\,309\,760$ & $5\,239\,040$ \\
+\hline
+Baseline & $313\,196\,544$	& $313\,196\,544$ & $14\,714\,688$ & $58\,858\,752$ \\
+\hline
+\end{tabular}
+\end{table}
+
+The densely connected module responsible for data classification was approximated with the sparse structure described with parameters $f_s\!=\!512$, $f_e\!=\!32$ and $f_o\!=\!10$, following the Procedure 3 described in Section VIII. It resulted in the approximated classifier module that can be described by the number of additions, multiplications, parameters, the model size in bytes, and the number of activation function calls presented in Table~\ref{tab_cifar10_results_sparse}.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, model size, and activation calls for the sparse and baseline classifier modules in CIFAR-10 classification.}\label{tab_cifar10_results_sparse}
+\begin{tabular}{cccccc}
+\hline 
+Type     & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & $L_{ACT}$ & Size [B] \\ \hline
+Sparse   & $1280$ & $1280$ & $1770$ & $490$ & $7080$ \\ \hline
+Baseline & $267\,264$ & $267\,264$ & $267\,786$ & $522$ & $1\,071\,144$ \\ \hline
+\end{tabular}
+\end{table}
+
+Apart from the results that are crucial to evaluate the efficiency of the methods in the reduction of the model size, equally important is the evaluation of the impact of model approximation on its classification efficiency measured by means of classification accuracy (see Table~\ref{tab_cifar10_classify}). It should be noted that the baseline model achieved classification accuracies of $99.26\%$ on the training set and $93.29\%$ on the test set.
+\begin{table}[ht!]
+\centering
+\caption{Results in classification accuracy on CIFAR-10 dataset for the approximate and baseline models.}\label{tab_cifar10_classify}
+\begin{tabular}{ccc}
+\hline 
+             & \multicolumn{2}{c}{Classification accuracy $[\%]$}\\\cmidrule{2-3}
+$\epsilon_F$ & Training set & Test set \\
+\hline
+$0.003$ & $99.00$ & $93.56$ \\
+$0.004$ & $99.04$ & $93.15$ \\
+$0.005$ & $98.98$ & $92.86$ \\
+$0.006$ & $98.95$ & $92.05$ \\
+\hline
+Baseline & $99.26$ & $93.29$ \\
+\hline
+\end{tabular}
+\end{table}
+
+The analysis of the numbers of prototype filters in Table~\ref{tab_filters_cifar10} reveals a high redundancy of filters in the last five convolutional layers. Regardless of the $\epsilon_F$ value, the method indicated the minimum number of $32$ filters for these layers. The first layer is crucial and could not be reduced, while the middle layers allow for reduction based on the $\epsilon_F$ value. Furthermore, comparing the values in Table~\ref{tab_cifar10_results_approx_cnn} reveals that the reduction ratio of additions in the convolutional module ranges from approximately $1.9$ to $3.9$, depending on the $\epsilon_F$ value. A similar pattern is observed for multiplications. However, the reduction ratios in the number of parameters (model sizes) ranges from approximately $6.3$ to $11.2$. The results in Table~\ref{tab_cifar10_results_sparse} also allow us to compare the sparse approximate classifier to the densely connected module in terms of additions, multiplications, parameters, sizes, and activation function calls. The reduction ratio for additions and multiplications in the classifier module is approximately $200$, while the reduction in parameters and module size is around $150$. It is a substantial improvement compared to the convolutional module. It is worth noting that the number of activation function calls is similar in both cases but slightly lower for the sparse approximation. It is expected that the approximation may reduce classification accuracy of the network. This effect is noticeable for values of $\epsilon_F$ in $\{0.004, 0.005, 0.006\}$. For $\epsilon_F\!=\!0.004$, the classification accuracy is reduced by only $0.14\%$. The most significant decrease occurs with $\epsilon_F\!=\! 0.006$, where accuracy drops by $1.14\%$. Remarkably, for $\epsilon_F\!=\!0.003$, we observe a notable result: the classification accuracy achieved with the approximated model surpasses that of the baseline network by $0.27\%$. This gain may be attributed to the regularization effect caused by the reduced network capacity due to its approximation.
+
+Further reduction in model size is achievable through quantization (see Section VIII D). In our study, quantization was applied to reduce parameter precision from $32$ bits to $16$ and $8$ bits, as these values (integer multiples of $8$) are more memory-efficient for parameter representation. After quantization, the model size still can be further compressed using entropy coding; in this work, Huffman coding was employed. This approach is effective when the distribution of parameter values is non-uniform. 
+
+The experiments demonstrate, the distribution of parameter values is indeed non-uniform and follows a Laplace-like distribution, which enhances the efficiency of entropy-based lossless compression. For instance, the parameter value distribution for the convolutional module for $\epsilon_F\!=\!0.006$, quantized to $8$ bits, is illustrated in Fig.~\ref{fig_cnn_approx_distr_cifar10}.
+\begin{figure}[!ht]
+\centering\vspace{-0.45cm}
+\includegraphics[scale=0.5]{figures/cnn_006_8_cifar10.png}\vspace{-0.25cm}
+\caption{The parameter value distribution for the convolutional module of CIFAR-10 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+\label{fig_cnn_approx_distr_cifar10}
+\end{figure}
+Similar distribution can be observed in case of sparse approximation of classification module of the network. The parameter distribution for $\epsilon_F\!=\!0.006$ and quantization to $8$ bits is presented in Fig.~\ref{fig_dnn_approx_distr_cifar10}.
+\begin{figure}[!ht]
+\centering\vspace{-0.45cm}
+\includegraphics[scale=0.5]{figures/dnn_006_8_cifar10.png}\vspace{-0.25cm}
+\caption{The parameter value distribution for the sparse classifier module of CIFAR-10 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+\label{fig_dnn_approx_distr_cifar10}
+\end{figure}
+
+The results of this experiment are presented separately for the convolutional module and sparse classifier module in Tables~\ref{quant_cnn_cifar10} and \ref{quant_dnn_cifar10}, respectively. The reported model sizes reflect both quantization (to $16$ or $8$ bits) and the effective bit count after Huffman coding. Results are provided for the selected values of $\epsilon_F\!=\!\{0.003, 0.004, 0.005, 0.006\}$. These tables also include the classification accuracy achieved by the quantized models. It should be noted that Huffman coding is a lossless compression technique and does not affect the classification process.
+
+\begin{table*}[ht!]
+\centering
+\caption{Quantization and entropy coding of approximate convolutional module for CIFAR-10 model}\label{quant_cnn_cifar10}
+\begin{tabular}{cccccccc}
+\hline
+& \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+threshold & entropy [bits] & size [B] & accuracy $[\%]$ & & entropy [bits] & size [B] & accuracy $[\%]$ \\
+\hline
+$0.003$   & $14.55$ & $4\,221\,462$ & $93.56$  & & $6.56$  & $1\,903\,067$ & $93.54$  \\
+$0.004$   & $14.44$ & $3\,255\,506$ & $93.15$  & & $6.45$  & $1\,454\,901$ & $93.11$  \\
+$0.005$   & $14.50$ & $2\,776\,191$ & $92.85$  & & $6.52$  & $1\,248\,632$ & $92.87$  \\
+$0.006$   & $14.34$ & $2\,370\,291$ & $92.04$  & & $6.37$  & $1\,052\,274$ & $91.82$  \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[ht!]
+\centering
+\caption{Quantization and entropy coding of sparse classifier module for CIFAR-10 model}\label{quant_dnn_cifar10}
+\begin{tabular}{cccccccc}
+\hline
+& \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+threshold & entropy [bits] & size [B] & accuracy $[\%]$ & & entropy [bits] & size [B] & accuracy $[\%]$ \\
+\hline
+$0.003$   & $9.15$  & $2026$  & $93.56$  & & $4.75$  & $1050$    & $93.54$  \\
+$0.004$   & $8.89$  & $1967$  & $93.15$  & & $4.73$  & $1048$    & $93.11$  \\
+$0.005$   & $8.70$  & $1926$  & $92.85$  & & $4.65$  & $1030$    & $92.87$  \\
+$0.006$   & $8.77$  & $1941$  & $92.04$  & & $4.62$  & $1023$    & $91.82$  \\
+\hline
+\end{tabular}
+\end{table*}
+
+Based on the results in Tables \ref{quant_cnn_cifar10} and \ref{quant_dnn_cifar10}, several important conclusions can be drawn. First, the model size reduction achieved through Huffman compression is more substantial for the classifier module. Second, the impact of quantization to $16$ bits on classification accuracy is minimal (a difference of just $0.001\%$) for $\epsilon_F\!=\!0.005$ and $0.006$. Additionally, quantizing to $8$ bits affects classification efficiency more significantly at $\epsilon_F\!=\!0.004$ and $0.006$. Interestingly, for $\epsilon_F\!=\!0.005$, the quantized model outperforms the non-quantized version. Lastly, at $\epsilon_F\!=\!0.003$, although the classification accuracy is by $0.002\%$ lower, it still surpasses the performance of the baseline model. 
+
+Considering the results of approximation and subsequent quantization with entropy coding, we recommend the approximated model for $\epsilon_F\!=\!0.003$ quantized to $8$ bits as the optimal solution in this experiment. This model achieves a $0.25\%$ improvement in classification accuracy over the baseline model, along with an approximately $31$-fold reduction in model size.
+
+\subsection{The model used to classify CIFAR-100 dataset}\vspace{0.25cm}
+
+In the second part of the experimental study, we conducted the same series of experiments on the second model discussed in this paper, which focuses on the classification of the CIFAR-100 dataset. In the first place, Procedure 2 (see Section VIII) was executed to approximate the convolutional module for the following acceptable error levels, $\epsilon_F\!=\!\{0.003, 0.004, 0.005, 0.006\}$. The results from this step are shown in Table~\ref{tab_filters_cifar100}.
+\begin{table}[ht!]
+\centering
+\caption{The numbers of filters in each convolutional layer of the baseline model and the numbers of prototype filters used for approximation of CIFAR-100 model at various values of $\epsilon_F$}\label{tab_filters_cifar100}
+\begin{tabular}{cccccc}
+\hline
+      &          & \multicolumn{4}{c}{$\epsilon_F$} \\\cmidrule{3-6}
+Layer & Baseline & $0.003$ & $0.004$ & $0.005$ & $0.006$ \\
+\hline
+$1$  & $64$  & $64$  & $64$  & $64$  & $64$  \\
+$2$  & $64$  & $64$  & $52$  & $48$  & $42$  \\
+$3$  & $128$ & $128$ & $94$  & $78$  & $64$  \\
+$4$  & $128$ & $114$ & $102$ & $86$  & $76$  \\
+$5$  & $256$ & $200$ & $162$ & $130$ & $108$ \\
+$6$  & $256$ & $196$ & $160$ & $128$ & $100$ \\
+$7$  & $256$ & $208$ & $176$ & $148$ & $120$ \\
+$8$  & $512$ & $346$ & $270$ & $208$ & $158$ \\
+$9$  & $512$ & $304$ & $220$ & $146$ & $90$  \\
+$10$ & $512$ & $122$ & $54$  & $32$  & $32$  \\
+$11$ & $512$ & $32$  & $32$  & $32$  & $32$  \\
+$12$ & $512$ & $32$  & $32$  & $32$  & $32$  \\
+$13$ & $512$ & $32$  & $32$  & $32$  & $32$  \\
+\hline
+\end{tabular}
+\end{table}
+
+Analysis of the results indicates a high redundancy in the number of filters in the last 3 to 4 convolutional layers of the model, while the first layer consistently retains its initial number of filters. By applying the specified numbers of filters, we can create an approximate version of the convolutional module, characterized by the numbers of additions, multiplications, parameters, and module sizes, as presented in Table~\ref{tab_cifar100_results_approx_cnn} for selected values of $\epsilon_F$.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, and model sizes for the selected $\epsilon_F$ values in the approximation of the convolutional module for CIFAR-100 classification, along with corresponding baseline network values.}\label{tab_cifar100_results_approx_cnn}
+\begin{tabular}{crrrr}
+\hline 
+$\epsilon_F$ & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & Size [B] \\
+\hline
+$0.003$ & $244\,753\,728$ & $244\,998\,144$ & $5\,249\,856$ & $20\,999\,424$ \\
+$0.004$ & $196\,422\,656$ & $196\,632\,576$ & $3\,983\,040$ & $15\,932\,160$ \\
+$0.005$ & $162\,323\,680$ & $162\,512\,896$ & $3\,083\,968$ & $12\,335\,872$ \\
+$0.006$ & $134\,612\,736$ & $134\,782\,976$ & $2\,455\,616$ & $9\,822\,464$ \\
+\hline
+Baseline & $313\,196\,544$	& $313\,196\,544$ & $14\,714\,688$ & $58\,858\,752$ \\
+\hline
+\end{tabular}
+\end{table}
+The achieved reduction ratios for the number of additions and multiplications range from approximately $1.28$ for $\epsilon_F\!=\!0.003$ to $2.32$ for $\epsilon_F\!=\!0.006$. The reduction in the number of parameters, and consequently in module size, ranges from $2.8$ to $5.99$ for the selected values of $\epsilon_F$. Thus, we can observe that the potential reductions are smaller than those achieved with the network model used for classifying the CIFAR-10 dataset. These results are entirely expected, as the CIFAR-100 dataset is significantly more challenging.
+
+The next step is to approximate the classifier module, which is constructed with densely connected layers, by applying Procedure 3 from Section VIII. The results of this experiment are shown in Table~\ref{tab_cifar100_results_sparse}.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, model size, and activation calls for the sparse and baseline classifier modules in CIFAR-100 classification.}\label{tab_cifar100_results_sparse}
+\begin{tabular}{cccccc}
+\hline 
+Type     & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & $L_{ACT}$ & Size [B] \\ \hline
+Sparse   & \hspace{-0.25cm}$20\,736$ & \hspace{-0.25cm}$20\,736$ & \hspace{-0.25cm}$24\,804$ & \hspace{-0.25cm}$4068$ & \hspace{-0.25cm}$99\,216$ \\ \hline
+Baseline & \hspace{-0.25cm}$19\,283\,968$ & \hspace{-0.25cm}$19\,283\,968$ & \hspace{-0.25cm}$19\,292\,260$ & \hspace{-0.25cm}$8292$ & \hspace{-0.25cm}$77\,169\,040$ \\ \hline
+\end{tabular}
+\end{table}
+
+The reduction in the sparse classification module is substantial, with approximately a $930$-fold decrease in additions and multiplications, and a $780$-fold decrease in the number of parameters.
+
+The approximation of both modules may impact the overall efficiency of the network model, measured by classification accuracy. To assess this impact, we conducted classification on the test set using the approximate model. The results of this experiment are presented in Table~\ref{tab_cifar100_classify}.
+\begin{table}[ht!]
+\centering
+\caption{Results in classification accuracy on CIFAR-100 dataset for the approximate and baseline models.}\label{tab_cifar100_classify}
+\begin{tabular}{ccc}
+\hline 
+             & \multicolumn{2}{c}{Classification accuracy $[\%]$}\\\cmidrule{2-3}
+$\epsilon_F$ & Training set & Test set \\
+\hline
+$0.003$ & $93.99$ & $72.39$ \\
+$0.004$ & $94.25$ & $72.44$ \\
+$0.005$ & $93.50$ & $71.55$ \\
+$0.006$ & $93.77$ & $71.38$ \\
+\hline
+Baseline & $93.41$ & $70.18$ \\
+\hline
+\end{tabular}
+\end{table}
+The classification results obtained with the baseline network model for the CIFAR-100 dataset are lower than those for CIFAR-10, achieving $93.41\%$ accuracy on the training set and $70.18\%$ on the test set. This outcome is expected, as the CIFAR-100 dataset is more complex, containing $100$ classes of different objects. Analysis of the results in Table~\ref{tab_cifar100_classify} shows that the approximate networks for all selected values of $\epsilon_F$ achieved better classification results on the test set. This improvement can be attributed to a regularization effect resulting from the reduction in the number of parameters.
+
+Additional model size reduction is achievable through quantization and entropy coding. The results of these experiments are presented in Tables~\ref{quant_cnn_cifar100} and \ref{quant_dnn_cifar100} for the approximate convolutional module and also for the sparse approximation of the classification module. Lossless Huffman coding is effective only when the distribution of parameter values is non-uniform. Example distributions of parameter values for 8-bit quantization are shown in Fig.\ref{fig_cnn_approx_distr_cifar100} for the approximate convolutional module, and in Fig.\ref{fig_dnn_approx_distr_cifar100} for the sparse approximation of the densely connected classifier.
+\begin{figure}[!ht]
+\centering
+\includegraphics[scale=0.5]{figures/cnn_006_8_cifar100.png}\vspace{-0.25cm}
+\caption{The parameter value distribution for the convolutional module of CIFAR-100 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+\label{fig_cnn_approx_distr_cifar100}
+\end{figure}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[scale=0.5]{figures/dnn_006_8_cifar100.png}\vspace{-0.25cm}
+\caption{The parameter value distribution for the sparse classifier module of CIFAR-100 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+\label{fig_dnn_approx_distr_cifar100}
+\end{figure}
+
+Analysis of the parameter value distributions in Figs.\ref{fig_cnn_approx_distr_cifar100} and \ref{fig_dnn_approx_distr_cifar100} indicates that these distributions are non-uniform (resembling Laplace distribution but with a higher standard deviation than that observed in the CIFAR-10 dataset), enabling lossless model size reduction. The average reduction in model sizes is shown in Tables \ref{quant_cnn_cifar100} and \ref{quant_dnn_cifar100}, with entropy values significantly lower than the actual representation resolution achieved by quantization to $16$ and $8$ bits.
+
+\begin{table*}[ht!]
+\centering
+\caption{Quantization and entropy coding of approximate convolutional module for CIFAR-100 model}\label{quant_cnn_cifar100}
+\begin{tabular}{p{2cm}p{1.5cm}p{1.5cm}p{1.5cm}p{0.25cm}p{1.5cm}p{1.5cm}p{1.5cm}}
+\hline
+& \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+threshold & entropy & size      & accuracy & & entropy & size      & accuracy \\
+\hline
+$0.003$   & $14.65$ & $9\,598\,302$ &  $72.39$ & & $6.65$ & $4\,354\,314$ & $72.02$ \\
+$0.004$   & $14.69$ & $7\,337\,991$ &  $72.44$ & & $6.69$ & $3\,342\,046$ & $72.18$ \\
+$0.005$   & $14.68$ & $5\,684\,005$ &  $71.55$ & & $6.69$ & $2\,588\,409$ & $71.35$ \\
+$0.006$   & $14.60$ & $4\,503\,444$ &  $71.39$ & & $6.60$ & $2\,036\,966$ & $71.11$ \\
+\hline
+\end{tabular}
+\end{table*}
+
+\begin{table*}[ht!]
+\centering
+\caption{Quantization and entropy coding of sparse approximation of the classification module for CIFAR-100 model}\label{quant_dnn_cifar100}
+\begin{tabular}{p{2cm}p{1.5cm}p{1.5cm}p{1.5cm}p{0.25cm}p{1.5cm}p{1.5cm}p{1.5cm}}
+\hline
+& \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+threshold & entropy & size    & accuracy & & entropy & size    & accuracy \\
+\hline
+$0.003$   & $13.90$ & $43\,110$ &  $72.39$ & & $7.08$ & $21\,959$ & $72.02$ \\
+$0.004$   & $13.91$ & $43\,138$ &  $72.44$ & & $7.08$ & $21\,952$ & $72.18$ \\
+$0.005$   & $13.87$ & $43\,002$ &  $71.55$ & & $7.04$ & $21\,834$ & $71.35$\\
+$0.006$   & $13.90$ & $43\,100$ &  $71.39$ & & $7.08$ & $21\,937$ & $71.11$\\
+\hline
+\end{tabular}
+\end{table*}
+
+Analysis of the results in Tables~\ref{quant_cnn_cifar100} and \ref{quant_dnn_cifar100} reveals, first and foremost, that quantizing the model parameters in both the convolutional and sparse modules does not impact classification accuracy. Additionally, entropy coding using Huffman coding for $16$-bit quantization reduces the average number of bits needed to represent parameters to approximately $14.7$ for the convolutional module and $13.9$ for the sparse approximation of the classification module. This enables a reduction in model size by approximately $14$ times for $\epsilon_F\!=\!0.003$ and around $30$ times for $\epsilon_F\!=\!0.006$. With quantization to 8 bits per parameter, classification accuracy decreases by approximately $0.37\%$ for $\epsilon_F\!=\!0.003$ and by $0.28\%$ for $\epsilon_F\!=\!0.006$. However, these values remain higher than those for the baseline model. In this case, entropy coding reduces the effective bit width of parameter representation to around $6.69$ bits for the approximate convolutional model and $7.08$ bits for the sparse approximation of the classifier. The resulting model size reduction in this scenario is $30$-fold for $\epsilon_F\!=\!0.003$ and up to $66$-fold for $\epsilon_F\!=\!0.006$. Since all the quantized models achieve better classification results than the baseline model, we can recommend any of them based on the desired balance between model size and classification accuracy.
+
+\subsection{Comparison with existing approaches}\vspace{0.25cm}
+
+In Table~\ref{reduction_ratio_results}, we present the summarized results of reductions in the number of parameters, arithmetic operations, and model sizes including quantization and entropy coding obtained for both deep neural network architectures for all selected values of $\epsilon_F$ in $\{0.003, 0.004, 0.005, 0.006\}$. A precise comparison of these results with those from other studies is challenging, primarily because exact replicas of the models used by the authors of other works are not available.
+\begin{table*}[ht!]
+\centering
+\caption{Summary of reduction ratios in parameter numbers, arithmetic operations, and model sizes for the deep neural network models considered in the task of CIFAR-10 and CIFAR-100 datasets classification obtained for selected values of $\epsilon_F$.}\label{reduction_ratio_results}
+\begin{tabular}{ll}
+\hline
+\multicolumn{2}{c}{Deep network model for CIFAR-10 dataset} \\ \hline
+Parameters for convolutional module                      & $6.37x$ - $11.23x$  \\
+Parameters for densely connected module                  & $151x$              \\
+Total reduction in the number of parameters              & $6.48x$ - $11.42x$  \\
+Floating point operations for convolutional module       & $1.9x$ - $3.94x$    \\
+Floating point operations for densely connected module   & $208x$              \\
+Total reduction in the number of arithmetical operations & $1.9x$ - $3.9x$     \\
+Full model size reduction with quantization              & $31.47x$ - $56.89x$ \\ \hline
+\multicolumn{2}{c}{Deep network model for CIFAR-100 dataset} \\ \hline
+Parameters for convolutional module                      & $2.80x$ - $5.99x$   \\
+Parameters for densely connected module                  & $778x$              \\
+Total reduction in the number of parameters              & $6.44x$ - $13.7x$   \\
+Floating point operations for convolutional module       & $1.28x$ - $2.33x$   \\
+Floating point operations for densely connected module   & $930x$              \\
+Total reduction in the number of arithmetical operations & $1.36x$ - $2.47x$   \\
+Full model size reduction with quantization              & $31.08x$ - $66.06x$ \\ \hline
+\end{tabular}
+\end{table*}
+
+The method proposed in work \cite{Dentonetal} achieved a $3$-fold reduction in the number of parameters for the convolutional module and a $13$-fold reduction for the densely connected module, with a $1\%$ decrease in classification accuracy. The authors used in the experiments a $15$-layer neural network described in \cite{ZeilerFergus:2013} and the ImageNet $2012$ dataset. The reduction in the number of parameters for the convolutional module is comparable to the results obtained in this paper using the CIFAR-$10$ dataset. However, the parameter reduction achieved in this paper for the densely connected module is significantly higher. Moreover, in many cases, the reductions obtained in our study led to an improvement in classification accuracy.
+
+The authors of \cite{Zhangetal} reported a $2$-fold acceleration in calculations. The reduction in the number of arithmetic operations achieved in our study is comparable to those results for the convolutional module and significantly higher for the densely connected classifier. An analysis of \cite{Jaderbergetal} shows that their method resulted in a $3$-fold speed-up in calculations within the convolutional module, with a $1.5\%$ accuracy loss in character classification using a custom-designed $4$-layer convolutional network. In contrast, our experiments achieve comparable results with either no accuracy loss or a significantly smaller loss in classification accuracy.
+
+When compared to the results presented in \cite{IdelbayevCarreiraPerpinan}, where the authors achieved more than a $4$-fold reduction in the number of arithmetic operations for the VGG-$16$ model on the CIFAR-$10$ dataset while maintaining classification accuracy, the results obtained in this paper are less favorable. However, it should be noted that the model used in \cite{IdelbayevCarreiraPerpinan} for CIFAR-$10$ classification consisted of $16$ layers, and the reduction was applied exclusively to the convolutional layers.
+
+The results in \cite{Linetal} demonstrate a $3.2$-fold reduction in the number of parameters for the VGG-$16$ model on the ImageNet dataset, accompanied by a classification accuracy loss of approximately $4.11\%$. In comparison, this paper achieves a $13$-fold reduction in the number of parameters for the CIFAR-$100$ dataset while simultaneously improving classification accuracy. Similarly, the method described in \cite{Lietal} achieved a $3$-fold reduction in the number of parameters for the ResNet$20$ model, with a $3\%$ decrease in classification accuracy on the CIFAR-$100$ dataset.
+
+Lastly, techniques based on the knowledge distillation approach, as described in \cite{Bucilatal:2019} and \cite{BaCaruana:2014}, achieved $4$-fold and $10$-fold compression of model sizes, respectively, at the cost of a few percent decrease in classification accuracy.
+
+%The method proposed in \cite{Dentonetal} achieved a $3$-fold reduction in the number of parameters for the convolutional module and a $13$-fold reduction for the densely connected module, with a $1\%$ decrease in classification accuracy. The experiments involved a $15$-layer neural network described in \cite{ZeilerFergus:2013} and used the ImageNet 2012 dataset. The reduction in the number of parameters for the convolutional module is comparable to the results obtained in this paper using the CIFAR-10 dataset. However, the parameter reduction achieved here for the densely connected module is significantly higher. Furthermore, in many cases, the reductions obtained in our study led to an improvement in classification accuracy. The authors of \cite{Zhangetal} achieved a 2-fold acceleration in calculations. The reduction in the number of arithmetic operations in our paper is comparable for the convolutional module and significantly higher for the densely connected classifier. An analysis of the results presented in \cite{Jaderbergetal} shows that the authors achieved a $3$-fold speed-up in calculations within the convolutional module, with a $1.5\%$ accuracy loss in character classification using a custom-designed $4$-layer convolutional network. The results obtained in our experiments are comparable, with either no loss or a significantly smaller loss in classification accuracy. When compared to the results presented in \cite{IdelbayevCarreiraPerpinan}, where the authors achieved more than a $4$-fold reduction in the number of arithmetic operations for the VGG16 model on the CIFAR-10 dataset while maintaining classification accuracy, the results obtained in this paper are less favorable. However, it is important to note that the model used in \cite{IdelbayevCarreiraPerpinan} for classifying the CIFAR-10 dataset consisted of $16$ layers, and the reduction was applied exclusively to the convolutional layers. The results presented in \cite{Linetal} demonstrate a $3.2$-fold reduction in the number of parameters for the VGG-16 model on the ImageNet dataset, accompanied by a classification accuracy decrease of approximately $4.11\%$. In comparison, this paper achieves a $13$-fold reduction in the number of parameters for the CIFAR-100 dataset while simultaneously improving classification accuracy. Further on, the method described in \cite{Lietal} allowed for $3$-fold reduction in the number of parameters for ResNet20 model with $3\%$ decrease of classification accuracy of CIFAR-100 dataset. The techniques based on knowledge distillation approach in \cite{Bucilatal:2019} and \cite{BaCaruana:2014} allow for $4$-fold and $10$-fold compression of models sizes by the cost of a few percent decrease in classification accuracy.
+
+The techniques discussed so far have not prioritized compressing deep neural network models; consequently, their authors have not incorporated methods like quantization or entropy coding. Both techniques were utilized in \cite{Hanetal}, where the authors achieved a $49$-fold reduction in the size of the VGG-16 model, with an accuracy loss of approximately $0.33\%$ on both the MNIST and ImageNet datasets. In contrast, our study achieved an even greater $66$-fold reduction without any loss in classification accuracy on the CIFAR-100 dataset. A $20$-fold reduction in the size of the VGG-16 model for the ILSVRC-12 dataset classification, with an accuracy loss of $1\%$, was accomplished using quantization to $8$ bits and fine-tuning techniques proposed in \cite{WuLengetal:2016}. Similarly, the adaptive quantization method applied to the VGG-16 model in \cite{Leeatal:2018} achieved a $4$-fold reduction in model size with a $2\%$ classification accuracy loss. Additionally, the quantization to $4$-bits technique from \cite{Banneratal:2019} resulted in an $8$-fold reduction in model size, at the cost of a few percentage points loss in classification accuracy. The results achieved in this study are significantly more favorable.
+%The results discussed so far have not focused on compressing deep neural network models, nor have they incorporated techniques such as quantization or entropy coding. Both techniques were utilized in \cite{Hanetal}, where the authors achieved a $49$-fold reduction in the size of the VGG-16 model, with an accuracy loss of approximately $0.33\%$ on both the MNIST and ImageNet datasets. In contrast, our study achieved an even greater $66$-fold reduction without any loss in classification accuracy on the CIFAR-100 dataset. A $20$-fold reduction in the size of the VGG-16 model for the ILSVRC-12 dataset classification, with an accuracy loss of $1\%$, was accomplished using quantization to $8$ bits and fine-tuning techniques proposed in \cite{WuLengetal:2016}. Similarly, the adaptive quantization method applied to the VGG-16 model in \cite{Leeatal:2018} achieved a $4$-fold reduction in model size with a $2\%$ classification accuracy loss. Additionally, the quantization to $4$-bits technique from \cite{Banneratal:2019} resulted in an $8$-fold reduction in model size, at the cost of a few percentage loss of classification accuracy.
+
+%-------------------------------------------------------------------------------------------------

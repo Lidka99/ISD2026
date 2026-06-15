@@ -1,0 +1,902 @@
+\documentclass{isd}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+%\graphicspath{{/home/damir/Pictures/}} %if pictures not in current directory of tex file
+
+\begin{comment}
+\usepackage[backend=biber, style=numeric, giveninits=true, maxbibnames=99]{biblatex}
+\addbibresource{references.bib} % Replace with your .bib file
+
+\DeclareNameFormat{family-given}{%
+  \nameparts{#1}%
+  \usebibmacro{name:family-given}
+    {\namepartfamily}
+    {\namepartgiveni} % Use given-name initials
+    {\namepartprefix}
+    {\namepartsuffix}
+  \usebibmacro{name:andothers}}
+
+% Suppressing DOI, ISSN, ISBN from bibliography entries
+\DeclareFieldFormat{doi}{}
+\DeclareFieldFormat{issn}{}
+\DeclareFieldFormat{isbn}{}
+  
+\DeclareNameAlias{default}{family-given}
+\DeclareNameAlias{sortname}{default}
+\DeclareFieldFormat[article,book,inbook,inproceedings]{title}{#1}
+\renewcommand*{\labelnamepunct}{\addcolon\space}
+\end{comment}
+
+\usepackage{etoolbox}
+\appto{\bibsetup}{\setlength{\itemsep}{0pt}}
+
+
+
+
+\newcommand{\mj}[2]{#1\hspace*{1.5pt}#2}
+
+\begin{document}
+
+
+\title[Author Guidelines the for Preparation\,\ldots]{Author Guidelines for the Preparation of Contributions to ISD2026}
+
+\author[Author et al.]{Dariusz Puchała, Kamil Stokfiszewski, Lidia Cichońska}
+
+\email{dariusz.puchala@p.lodz.pl,kamil.stokfiszewski@p.lodz.pl,lidia.cichonska@dokt.p.lodz.pl}
+
+\institution{Institute of Information Technology; Lodz University of Technology,Institute of Information Technology; Lodz University of Technology,Institute of Information Technology; Lodz University of Technology}
+
+\city{Łódź,Łódź,Łódź}
+
+\country{Poland,Poland,Poland}
+
+\maketitle
+
+\begin{abstract}
+
+% The abstract should contain between 70 and 150 words that summarise the main ideas and results of the paper. Please do not cite references in the abstract. The abstract should be in Times New Roman, 10-point.\par\vspace*{2mm}
+
+Deep neural networks, because of their high efficiency, are widely used in the tasks of data processing and analysis. However, a major disadvantage of deep neural models lies in their substantial sizes, imposing significant memory requirements on data processing, storage, and transmission systems. It is well known that such memory demands can be significantly diminished with the aid of structural sparsification, i.e., approximation of convolutional kernels and sparse neural layers. In this paper, we consider a combined, holistic approach utilizing all of the mentioned techniques to reduce the size of two-stage deep neural model constructed with convolutional and fully connected neural networks. Deep neural models with such topologies are used for image classification. The aim of the paper is an experimental verification to what extent the combination of the mentioned techniques allows for model size reduction, i.e. model compression, with a small and acceptable loss of classification efficiency. Extensive experimental studies are conducted to evaluate the effectiveness of the proposed approach. The quantitative results show that in the considered scenarios it is possible to reduce the size of a neural model approximately 66 times with an increase in classification accuracy of around 1.2\% due to the regularization properties of the proposed method.
+
+\textbf{Keywords:} 
+% Please list 3 to 5 keywords here, separated by commas.
+Deep neural networks, deep models compression, sparse neural structures, image classification
+\end{abstract}
+
+
+\section{Introduction}
+% So that all contributions published in the conference proceedings have a uniform appearance, authors must produce a document that meets the formatting specifications outlined herein. The camera-ready version must be provided as a PDF document. General specifications including margins, fonts, citation styles, and figure placement are outlined in the following sections.\par
+
+% For the purpose of facilitating anonymous peer review, you must NOT include authors’ names and affiliations anywhere in the initial submission. If you wish to refer to your own work, please remove the details in the citation list and say “Anonymised for purposes of review” in place of the publication details.
+
+\IEEEPARstart{D}{eep} Neural Networks (DNNs) are the essential components of modern data processing and analysis systems. Deep neural models trained in the end-to-end approach enable solving complex problems in the way allowing to obtain unmatched results. Tasks that previously required extensive effort from engineering teams can now be solved automatically within hours. Definitely an important class of deep nerual models are those composed of convolutional and max-pooling layers, commonly referred to as the Convolutional Neural Networks (CNNs). Although convolution operation is the basic image processing technique, it is remarkably powerful, making convolutional networks exceptionally efficient in extracting high-level features from natural images. Attributed to that, the most outstanding applications of CNN-based models lie in computer vision and include such tasks as image classification (see \cite{Krizhevskyetal2012,Traoreetal2018,Liuetal2022}), object detection (see \cite{Pathaketal2018,Zhaoetal2019,KumarSrivastava2020}), and object localization (see \cite{Redmonetal2016,Dijkstraetal2019,Thakuretal2023}).
+
+Convolutional neural networks are extensively utilized as the preliminary stage in deep neural models used for image classification, aiming to extract relevant features from analyzed images. Based on the extracted features, image classification is performed further on using Fully Connected Networks (FCNs), which act as classifiers. As examples of such two-stage neural models, we can specify the following popular deep network architectures: LeNet \cite{LeCunetal1998}, AlexNet \cite{Krizhevskyetal2012}, VGGNet \cite{SimonyanZisserman2014}, ResNet \cite{Heetal2015}, or Inception network \cite{Szegedyetal2014}. However, it is crucial to highlight that a major drawback of deep neural models lies in their large number of parameters, which translates directly into computational complexity and extensive memory requirements. These issues become particularly significant when concerning transmission or storage of neural models using disk memory, their archivization in data storage systems, or usage in systems with relatively low computing efficiency. For example, the commonly used ResNet50 model contains $25$ millions of parameters and requires about $98$ MB of memory, the VGG-16 model contains approximately $138$ millions of parameters and needs around $528$ MB of memory storage, and the VGG-19 model requires around $144$ millions of parameters and demands roughly $550$ MB. These substantial computational and memory requirements can present significant challenges or even be prohibitive in CNNs practical utilization, especially in embedded systems and mobile devices. Hence, it is important to develop techniques that reduce the number of parameters and computational complexity of deep models while maintaining or only slightly worsening their performance.\IEEEpubidadjcol
+
+In this paper, the authors propose the comprehensive method for automatic compression of deep neural models that takes advantage of structural sparsification, quantization and entropy coding of neural networks' parameters. Structural sparsification reduces the number of parameters in neural networks by modifying their structure, leading to lower memory requirements and fewer computations. Quantization reduces the number of bits used to represent the values of neural model's weights,
+what can be crucial in hardware efficient GPU realizations of convolutional and classical neural networks' based AI methods,
+transformer based language models (e.g. LLMs) and other neural based inference methods, especially when utilizing quite recently introduced INT8 or INT4 dedicated GPU data types
+(see, e.g. \cite{NVidia:2019,wu:2023,Sumin:2021,Krishnamoorthi:2018}). Quantization is also important in tasks of efficient hardware implementations of the mentioned models using specialized analog devices, such as e.g. Mythic analog matrix processors, see \cite{Mythic:2024}. Entropy coding is a lossless technique that reduces the size of quantized data. This step, along with quantization, aims to minimize the size of neural models for storage and archiving. The effectiveness of the proposed model compression method is verified in the task of reduction of the number of parameters and size of deep networks used for image classification. The proposed scheme takes into consideration both convolutional layers and classifiers based on fully connected layers. For convolutional layers, the approximation of filter sets is realized through the use of linear combinations of so-called filter prototypes. The values of coefficients of the mentioned linear combinations and the prototypes themselves are determined through the optimization process utilizing gradient-based techniques. The number of prototype filters is automatically selected for each convolutional layer using the golden-section search algorithm, based on a predefined approximation error threshold. Fully connected layers are approximated using networks with sparse structures, which are inspired by the fast algorithms for calculating linear transforms, see e.g. \cite{PuchalaStokfiszewski2021}. The implementation of the aforementioned techniques can be realized using basic tools (depthwise convolution, convolution and reshape layers) and it significantly reduces the number of network parameters, which directly leads to the reduction of the model size and acceleration of computations within the neural structures. To further decrease the model size for data transmission and archiving purposes, the proposed method employs quantization of the network layer coefficients obtained after approximation, followed by their lossless compression with the use of entropy coding. The aim of the practical part of this paper is to experimentally verify to what extent the combination of these techniques enables model size reduction with a minimal and acceptable loss in classification accuracy. Experimental studies are conducted using VGG-16 network inspired models operating on CIFAR-10 and CIFAR-100 image datasets, and final conclusions are drawn. The quantitative results demonstrate that, in the considered scenario, it is possible to reduce the size of a neural model by $66$ times, without a decrease in classification accuracy. Although this study primarily focuses on reducing the size of deep neural models, we also present results related to the reduction in the number of arithmetic operations. 
+
+%The main contributions of the paper can be formulated as the proposal of the method for automatic reduction of deep models parameters, and the practical verification of the effectiveness of approximating fully connected layers using the aforementioned sparse structures (as previously discussed in the literature \cite{RobinettKepner2018,Alfordetal2019,PuchalaStokfiszewski2021}) along with their usability in image classification tasks in combination with convolutional layers approximated with the aid of adopted, filter prototype-based structural sparsification. In addition to examining the impact of reducing the number of parameters on model classification efficiency, we also investigate the possibility of further reducing model sizes by adding quantization and entropy coding, which has also significant practical implications.
+The main contributions of this paper include proposing a method for the automatic reduction of deep model parameters and practically verifying the effectiveness of approximating fully connected layers using sparse structures, as discussed in the literature \cite{RobinettKepner2018,Alfordetal2019,PuchalaStokfiszewski2021}. We also demonstrate their usability in image classification tasks, in combination with convolutional layers approximated through filter prototype-based structural sparsification. In addition to examining the impact of parameter reduction on model classification efficiency, we explore the potential for further model compression by incorporating quantization and entropy coding, both of which have significant practical implications.
+
+
+
+% \section{Page Set-up}
+% Authors must prepare their papers in single column page format set to A4 size. Both left and right margins must be \mj{3.17}{cm}.\par
+
+% Headers should be \mj{1.27}{cm} from the top while footer should be \mj{2.18}{cm} from the bottom of the page.\par
+
+% Avoid using section or page breaks in the document unless it is absolutely necessary to do so.
+
+\section{Related work}
+
+
+The task of reducing the number of parameters in deep neural networks in order to accelerate calculations and reduce model sizes for transmission and archiving purposes is a well-known problem that has been the subject of extensive analysis performed by many authors leading to various solutions described in the studies pertaining to this topic. There are several approaches to the analyzed problem, applied individually or in combined manner, which can be assigned to the following general solution classes, namely (see e.g. \cite{Li:2023}): low-rank decomposition of networks' parameter matrices, model pruning, lightweight model design (including structured or unstructured sparsification of the selected networks' layers), quantization (which may be complemented by entropy coding), and knowledge distillation. The following paragraphs briefly describe selected state-of-the-art results regarding the mentioned techniques.
+
+The leading approach to reducing the number of parameters in neural network layers is to approximate the parameter matrices in the form of the products of low-rank matrices. This problem can be solved by using Principal Component Analysis (PCA) and Singular Value Decomposition (SVD). For example the authors in \cite{Dentonetal} consider two basic methods of weights tensors approximation, i.e.: SVD, and as the sum of the products of $3$ rank $1$ tensors (Canonical Polyadic decomposition). Based on that the authors proposed three techniques for layer weights data approximation, namely, Monochromatic Convolution Approximation, where input data color components are projected onto a set of intermediate color channels, after which, output features need only to look at one intermediate color channel, and Biclustering Approximations, which allows to exploit the redundancy in $4$-dimensional tensors by clustering filters (three dimensions are combined and filters are clustered first with regard to rows and next to columns) and using low-rank approximation in the form of SVD and outer product approximation, which gives two different techniques. The authors also consider the scenario where the approximated layer and all those below it can be fixed and the upper layers can be fine-tuned in order to improve or even restore the original performance of the network. The presented approach reduced the number of parameters for individual layers by $5$ times for convolutional layers and even by $13$ times for fully connected layers, while keeping the classification accuracy within $1\%$ of the original model. The next paper \cite{Zhangetal} by Zhang, proposes reshaping the volume of $4$ dimensional tensor to a matrix $W$ and approximating it as the product of $2$ low-rank matrices $W\!=\!PW'$, where $W'$ modeled $d'$ filters of size (feature map) $k\!\times\!k\!\times\!c$ and $P$ was implementing the combinations of feature maps. However, this requires solving the optimization problem, which was solved in the paper based on PCA or SVD decomposition. The method allowed to obtain $2$-fold acceleration of the VGG-16 model for CPU with less than a $1\%$ increase in top-$5$ error in the task of ImageNet data classification.
+
+The next very popular and widely used approach to reducing the number of weights and sizes of convolutional layers relies in approximating kernel parameters with linear combinations of filters. For example in \cite{Lebedevetal} method that allows reduction of the number of computations by approximating $4$ dimensional kernels is introduced. To be precise a $4$ dimensional kernel is decomposed into $4$ low-rank convolutions. This decomposition is used to replace the original convolutional layer with a sequence of four convolutional layers with small kernels. After such replacement, the entire network is fine-tuned on the training data using standard backpropagation process. The authors present the results in terms of parameter reduction and computation speedup for individual layers, rather than for the entire network, with respect to the function of accuracy loss. The authors of \cite{Jaderbergetal} propose two schemes to approximate filters and reduce the computational complexity of calculation of convolutional layers. The first scheme assumes approximation of the layer filters in the form of linear combination of separable filters. In the second scheme, first, it is required to use a set of one-dimensional filters operating on one layer of input data. Then in the second step, one has to use $2$ dimensional filters operating on the output of previous step and resulting in the output volume ($3$ dimensional tensor). The way to find the parameters of filters is formulated as the optimization problem with quadratic measure. This approach allows the $4$-layer CNN to accelerate computations by $3$ times, with an accuracy loss of around $1.5\%$ on the ICDAR 2003 dataset. Another paper, by \cite{Rigamontietal}, proposes construction of data processing filters as linear combinations of separable filters. In \cite{Perona} the theory of approximation of filters as linear combinations of separable filters (simple filters being products of low-rank tensors) is presented. It is shown that even a non-separable filter can be expressed in terms of the linear combination of separable filters. The authors also propose the algorithm based on SVD to find the best basis for approximation of a given set of filters as the linear combination of basis filters by the application of the square distance measure. The authors of \cite{IdelbayevCarreiraPerpinan} make the observation that it is not hard to train a low-rank approximated network but to find the optimal rank of each layer. They show that, with a suitable formulation, this problem is amenable to a joint mixed discrete-continuous optimization task over both, the ranks and filters' matrix elements, and provide a corresponding algorithm.
+
+Yet another widely applied approach to achieve the reduction in the number of network parameters is based on prunning. Such methods can be both applied to convolutional and fully connected layers. It should be also noted that the observable side-effect benefit of prunning is the regularization of the network. In paper \cite{Hanetal} the authors address the task of reduction of network parameters and also compressing deep models using quantization and entropy coding. The proposed approach in the first place reduces the number of network parameters by prunning the small-weight connections, i.e., all connections with weights below a certain threshold are removed from the network. After that step, the network is retrained to retrieve its performance. The following steps focus on compressing a model in the first place by applying quantization and weight sharing mechanism. Here, weights are quantized to $4$ bins, all the weights in the same bin share the same value, thus for each weight, one needs to store only a small index into a table of shared weights. Finally, the entropy coding based on Huffman algorithm is applied. The authors managed to obtain even $49$ times reduction in the size of the VGG-16 model with the loss of accuracy of around $0.33\%$. The VGG-16 model after compression was of the size $11.3$ MB. The authors of \cite{Linetal} propose two prunning schemes applied to convolutional and fully connected layers. The first proposed approach is called Holistic Low-Rank Decomposition and can be applied to convolutional layers where a layer is factorized as two new convolutional layers with rectangular filters. The first convolutional layer has $R$ filters of spatial size $d\!\times\!1$, resulting in a bank of filters of sizes $d\!\times\!1\!\times\!C$ (where $C$ represents the number of features in input data to a layer). The second convolutional layer has $N$ filters of spatial size $1\!\times\!d$, resulting in filters of sizes $1\!\times\!d\!\times\!R$. Both layers produce output feature maps of the same sizes as the original convolutional layer. The number of parameters is reduced. For matrix-by-matrix multiplication in fully connected layers, the authors propose to use low-rank approximation based on SVD. It should be noted that directly applying both low-rank decompositions to multiple layers (without retraining) leads to the arousal of the approximation error for each layer, which is further accumulated and propagated. To solve that problem the authors propose the tuning procedure (knowledge transfer procedure) based on an overall loss function, which considers both the local asymmetric reconstruction error and the global reconstruction error to reduce the overall error in the final output layer. It takes advantage of Stochastic Gradient Descent optimization. Through the knowledge transfer and distillation procedures it is possible to increase the performance of the approximated model. Using this method, the authors achieve nearly a 17-fold reduction in the size of the LeNet model, with a decrease in classification accuracy of around $0.06\%$ on the MNIST dataset. For the VGG-16 model with the ImageNet dataset, a $3.2$-fold reduction in the number of parameters was possible, with a decrease in classification accuracy of around $4.11\%$. In \cite{Lietal} the authors analyze the applicability and compare two well known approaches to approximation of filters, namely, filter prunning and filter decomposition. Both approaches have advantages and disadvantages and their applicability is sometimes limited. However, based on the obtained results it is possible for the authors to formulate the collaborative method that uses both filter pruning and low-rank decomposition in order to obtain reduction of the number of parameters and compression of deep neural models. The unified formulation enables the devised algorithm to flexibly switch between the two modes of network compression, depending on the specific circumstances in the network. An exemplary result of ResNet20 model compression using this method is an almost $3$-fold reduction in the number of parameters, with a decrease in classification accuracy of around $3\%$ on the CIFAR-100 dataset. The authors of \cite{Bartoldsonetal} analyze the behavior of pruning over the course of training, finding that pruning's benefit to generalization increases with pruning's instability (defined as the drop in test accuracy immediately following pruning). In this way it is proved that pruning behaves as regularization allowing to obtain better results than baseline models.
+
+Quantization of the networks' parameters also plays an important role in reducing the sizes of deep neural networks, and can easily be applied to both convolutional and fully-connected layers. For example in \cite{WuLengetal:2016} the authors use quantization of convolutional and fully-connected layers with fine-tuning and error correction applied to both of the mentioned types of layers in the course of quantization process evaluation for the selected neural models, which include AlexNet, CaffeNet, CNN-S and VGG-16, in the task of image classification for ILSVRC-12 training set. The results for all the analyzed networks are comparable, with the best achieved for the VGG-16 DNN, where the authors managed to obtain over $20\times$ network compression with merely $1\%$ loss in the top-5 classification accuracy. The simpler and more direct approach, although producing less satisfactory results than the ones using all-out fine-tuning and error correction techniques, is so called Post-Training Quantization, which is especially suited for rapid deployment of ready-to-use, pre-trained deep neural network models on limited resource systems, such as mobile devices or consumer segment GPUs. It uses suitable model's parameters quantization techniques after the training process of the network model has already been finished, without any or with minimal additional model modifications counteracting network's performance degradation caused by the parameters quantization. Although relatively simple, such approach can lead to surprisingly satisfactory results. For example in \cite{Leeatal:2018} the authors apply channel-wise adaptive 8-bit uniform quantization to 11 different DNNs (such as MobileNet, VGG16 or ResNet101-v2) pre-trained on the ImageNet classification benchmark, achieving $4\times$ network compression with about $2\%$ classification accuracy loss, with almost no additional computational effort. Similar approach is presented in \cite{Banneratal:2019}, where the authors show that for the imposed 4-bit network parameters quantization, corresponding to roughly $8\times$ compression ratio, it is possible to maintain accuracy loss of only few percent for the image classification task with no additional computational cost related to the quantized DNN fine-tuning and/or error correction. At the end of our considerations regarding quantization it is also worth pointing out that it is relatively easy to further significantly improve model compression ratios for methods involving quantization by subsequent application of entropy coding techniques to the quantized network parameters, without introducing any performance degradations whatsoever on networks operation.
+
+The last approach to DNNs compression, we would like to briefly discuss, is the so called Knowledge-Distillation. Its characteristic feature is the use of the teacher-student networks framework in the process of DNN compression. The teacher network is usually the pre-trained, complex DNN whose functionality and performance is to be mimicked, with as small as possible accuracy degradation, by a lot simpler, reduced-architecture student model. The model compression is achieved by the fact that the student network's parameters memory footprint is a lot smaller than that of the teacher's model, due to the former network's significantly simpler architectural structure. Knowlege distillation is done via various techniques, such as Response-Based, Feature-Based or Relation-Based methods (see \cite{Li:2023}), in which the student model parameters' adaptation is automatically guided by the teacher network's internal or output states, achieved for the training data during the course of the distillation process. In this way the knowledge is transferred from the source teacher DNN to the target student model. There are many interesting cases of Knowledge-Distillation approach used for DNN models compression present in the literature. For example in \cite{Bucilatal:2019}, the authors evaluate the effectiveness of Knowledge-Distillation-based model compression on eight binary classification problems taken from UCI Repository. For $4\times$ DNN model compression, the accuracy effectiveness of the compressed networks reaches the level of $0.97$ with regard to their uncompressed DNN counterparts, in terms of the average classification RMSE ratio between the original and compressed models. In \cite{BaCaruana:2014} the authors use the mimic model, which is an extensively simplified version of the original DNN, to learn the function that was learned by that larger model, employing effectively in such way Knowledge-Distillation-based network compression. On the well-known TIMIT phoneme recognition dataset they achieve $10\times$ network compression ratio with $3.1\%$ classification accuracy degradation. At last, a very interesting and important example of Knowledge-Distillation-based approach to deep neural networks compression is presented in work \cite{Qinetal:2021}. The authors obtain the efficient neural network architecture by distilling knowledge from the medical image segmentation network, pre-trained on two widely accepted public Computed Tomography (CT) datasets LiTS17 and KiTS19, containing liver and kidney tumor CT images. In one of the series of experiments, the teacher network is the RA-UNet, containing $22.1$M parameters, while the student network, i.e. the ENet, contains only $0.35$M parameters, what gives the compression ratio on the $63\times$ level. Despite such reduction of the number of parameters, the compressed NN Dice Coefficients' values, commonly used for evaluation of the effectiveness of image segmentation methods, drop down from $0.685$, evaluated for the complex teacher network, to $0.652$ and $0.676$ for liver and kidney tumor images datasets, respectively, what might be considered highly satisfactory results.
+
+We have so far briefly discussed and gave state-of-the-art examples of $5$ main approaches to deep neural networks compression task, existing in the literature. Let us now present our approach, especially in the context of the methods described above. In the proposed approach, when having in mind the task of reducing the numbers of parameters for convolutional layers, we take advantage of the technique which involves approximation of the kernel parameters by using linear combinations of so-called prototype filters (c.f. \cite{Lebedevetal}, \cite{Jaderbergetal}, \cite{Rigamontietal}, \cite{Perona}). By following the observation made by \cite{IdelbayevCarreiraPerpinan}, we solve the problem of choosing the optimal rank of filters approximation by automatically selecting the numbers of prototype filters with the aid of the proposed technique based on the golden-section search approach and gradient optimization algorithm. Further on, the reduction of the numbers of parameters in the fully connected layers is realized by using sparse neural networks of the topology inspired by the structures of fast algorithms for calculation of linear orthogonal transforms (see \cite{RobinettKepner2018,Alfordetal2019,PuchalaStokfiszewski2021}). In this approach, unlike the well-known pruning procedure (c.f. \cite{Hanetal}, \cite{Linetal}, \cite{Lietal}, \cite{Bartoldsonetal}), structural sparsity is initially imposed rather than being discovered through the analysis of network parameter values. Of course, in this case, it is necessary to train the sparse network parameters to achieve a good approximation of the fully connected layers. However, this process can be realized by using the standard gradient optimization techniques. It should be noted that training of approximated models is the common technique used for the purpose of tuning the network parameters aimed at improving or even fully retrieving the performance of the original model (c.f. \cite{Lebedevetal}, \cite{Linetal}, \cite{Hanetal}, \cite{Lietal}). In the proposed approach the tuning technique is also applied to the convolutional layers. Finally, for the purpose of further reduction of model sizes, we also apply quantization and entropy coding of quantized values of network parameters (see \cite{Hanetal}). The details of the implementation of the proposed approach to DNNs compression task are the subject of our considerations presented in the following sections.
+
+% \section{Formatting and Styles}
+% When preparing your contribution, please use the Times New Roman font. The main text of the paper should be in 11-point type fully justified, single spaced.\par
+
+% The first paragraph of each section should have no first line indentation. Each subsequent section should have its first line indented \mj{0.6}{cm}.\par
+
+% Do not insert a blank line between paragraphs. At the end of each section, before the next heading or sub-heading, insert a blank line.
+
+\section{Convolutional layers}
+
+The building blocks of Convolutional Neural Networks (CNNs) are convolutional and pooling layers. The role of convolutional layers is to process volumes of data using sets of three-dimensional filters to recognize image features crucial for the given task. Pooling layers reduce the spatial dimensions of the input data, enabling convolutional filters to indirectly operate on features coming from larger parts of the input data. This allows for the implementation of the paradigm of hierarchical image data processing at different levels of abstraction (see \cite{VenkatesanLi}). Pooling layers are not parameterized and are not subject to compression. The operation of a convolutional layer is depicted in Fig.~\ref{fig_conv}.
+\begin{figure}[!ht]
+\centering
+\includegraphics[scale=0.7]{figures/conv_layer.png}
+\caption{The operation of $i$-th convolution layer on input data volume with size $l_i\!\times\!k_i\!\times\!d_i$ and a number of $n_i$ filters of sizes $s_i\!\times\!s_i$.}
+\label{fig_conv}
+\end{figure}
+
+At the input to the $i$-th convolutional layer, we have an input volume, which can be an image or a latent representation within the network, with dimensions $l_i\!\times\!k_i\!\times\!d_i$. Inside the layer, $n_i$ individual convolution operations are computed between the input volume and $n_i$ filters (kernels) of size $s_i\!\times\!s_i\!\times\!d_i$. It is assumed (for the purposes of this section) that the convolution does not change the spatial dimensions of the input data (which requires zero-padding), and hence, $l_{i+1}\!=\!l_i$ and $k_{i+1}\!=\!k_i$. The feature dimension of the output volume is equal to the number of filters in the layer, i.e., $d_{i+1}\!=\!n_i$. Regarding the computational complexity, the number of addition operations (ADD) within the $i$-th convolution layer ($C(i)$) can be evaluated using the following formula:
+\begin{eqnarray}
+L^{C(i)}_{ADD}\!=\!l_ik_in_i(s^2_id_i\!-\!1)\!+\!l_ik_in_i\!=\!l_ik_in_is^2_id_i,
+\label{eq_conv_add}
+\end{eqnarray}
+where the additional term describes the number of additions required for bias implementation. The number of multiplication operations can be calculated using the following formula:
+\begin{eqnarray}
+L^{C(i)}_{MUL}\!=\!l_ik_in_is^2_id_i.
+\label{eq_conv_mul}
+\end{eqnarray}
+It can be observed that both formulas are identical. 
+
+Another important factor describing a convolutional layer is the number of parameters (PAR) that are subject to adjustment during the training process. This number can be calculated using the following formula:
+\begin{eqnarray}
+L^{C(i)}_{PAR}\!=\!n_is^2_id_i+n_i\!=\!n_i(s^2_id_i\!+\!1),
+\label{eq_conv_par}
+\end{eqnarray}
+where the additional term describes the number of bias parameters.
+
+The introduced formulas (\ref{eq_conv_add}), (\ref{eq_conv_mul}), and (\ref{eq_conv_par}) fully describe convolutional layers from the perspective of computational complexity and the number of parameters. Additionally, both computational complexity and the number of parameters can be reduced using the proposed technique. It should be noted that activation functions are not considered here, as the proposed approach to compression of convolutional layers operates on a layer-wise basis and does not change the number of activation function calculations. Activation functions can be considered as individual layers following convolutional layers, and they are not subject to compression.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \subsection{Title}
+% The title of the paper should be centred at the top of the first page in bold, 14-point type with paragraph spacing 6-point before and 24-point after.
+
+\section{Fully connected layers}
+
+Fully connected layers are an example of the classic topology of connections between neurons, as seen in Multilayer Perceptron (MLP) networks (see \cite{Haykin}). A characteristic feature of this topology is the dense connection scheme between neurons, where each neuron is connected to every element of the input array, and the outputs of the neurons (output array) constitute the input data array for the following layer (see Fig.~\ref{fig_fully}).
+\begin{figure}[!ht]
+\centering
+\includegraphics[scale=0.7]{figures/fully_connected_layer.png}
+\caption{The topology of connections for one fully connected layer for the $f_{i}$ size of input array and a number of $m_i$ neurons.}
+\label{fig_fully}
+\end{figure}
+The input to the $i$-th fully connected layer is a one-dimensional array of size $f_i$. Within the layer, there are $m_i$ neurons. Each neuron first calculates the weighted sum (using neuron parameters) of the input data, then a bias parameter is added to the resulting sum, and it is processed with the selected activation function. The obtained value is the response of a single neuron. At the output, a one-dimensional array is obtained with the number of elements $f_{i+1}\!=\!m_i$. Based on the operation of a fully connected layer, we can evaluate the number of additions using formula:
+\begin{eqnarray}
+L^{F(i)}_{ADD}\!=\!m_i(f_i\!-\!1)\!+\!m_i\!=\!m_if_i,
+\label{eq_fully_add}
+\end{eqnarray}
+where the second term describes bias additions. Similarly, the formula allowing to calculate a number of multiplication can be described as:
+\begin{eqnarray}
+L^{F(i)}_{MUL}\!=\!m_if_i.
+\label{eq_fully_mul}
+\end{eqnarray}
+Another important factor is the number of parameters within a layer, which equals:
+\begin{eqnarray}
+L^{F(i)}_{PAR}\!=\!m_i(f_i\!+\!1).
+\label{eq_fully_par}
+\end{eqnarray}
+The output of each neuron within the layer goes through the activation function. Therefore, the number of activation function calculations equals:
+\begin{eqnarray}
+L^{F(i)}_{ACT}\!=\!m_i.
+\label{eq_fully_act}
+\end{eqnarray}
+In this way, formulas (\ref{eq_fully_add}) to (\ref{eq_fully_act}) fully define the computational complexity and the number of trained parameters characteristic of a single fully connected layer.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \subsection{Authors}
+% The names of the authors should be placed below the title of the paper in 12-point bold type.\par
+
+% Authors’ affiliations, addresses, and e-mail addresses should be left-justified in 12-point italic type. The first named author shall be assumed to be the corresponding author.\par
+
+% After the authors’ details, insert two blank lines.
+
+\section{Description of deep neural models used for compression}
+
+In this paper, two deep convolutional neural network models were utilized and subsequently compressed, resulting in a reduction in the number of parameters. Both models are based on the widely recognized Visual Geometry Group (VGG-16) convolutional neural network, which is commonly used for image classification tasks. The number $16$ refers to the count of parameterized layers involved in the training process. The first model, used in our experiments to classify images from the CIFAR-10 dataset, is depicted in Fig.~\ref{fig_vgga}.
+\begin{figure*}[!ht]
+\centering
+\includegraphics[scale=0.35]{figures/fig_vgg16.png}
+\caption{The diagram presenting the deep neural model used in the task of CIFAR-10 dataset images classification.}
+\label{fig_vgga}
+\end{figure*}
+It is comprised of only $15$ parameterized layers but is inspired by the structure of the VGG-16 network, with the primary difference being the number of fully connected layers. The model, shown in Fig.~\ref{fig_vgga}, follows a two-stage design. The first stage (module), responsible for image feature extraction, consists of convolutional and max-pooling layers. All convolutional layers employ filters of size $3\!\times\!3$ elements, use ``same'' padding, and apply the ``ReLU'' activation function. The number of filters in successive layers are as follows: $64$ filters repeated $2$ times, $128$ filters repeated $2$ times, $256$ filters repeated $3$ times, and $512$ filters repeated $6$ times. The max-pooling layers have a pool size of $2\!\times\!2$ elements. The fully connected classification stage of the network consists of two biased layers with $512$ and $10$ neurons, respectively. The activation function in the first fully connected layer is ``ReLU'', while the final layer uses ``softmax'', allowing the network's output to be interpreted as a probability distribution over $10$ possible classes. 
+The detailed numbers of parameters for each layer are presented in Table~\ref{tab_vgga}.
+%It comprises only $15$ parameterized layers but is inspired by the structure of the VGG-16 network. The only difference lies in the number of fully connected layers. The model shown in Fig.~\ref{fig_vgga} follows a two-stage design. The first stage responsible for image features extraction is composed of convolutional, and max-pooling layers. All convolutional layers used have filters of size $3\!\times\!3$ elements, use ``same'' padding, and ``ReLU'' activation function. The numbers of filters in the following layers are as follows: $64$ filters $2$ times, $128$  filters $2$ times, $256$ filters $3$ times, $512$ filters $6$ times. The max-pooling layers have the pool size of $2\!\times\!2$ elements. The fully connected classification stage of the network consists of two biased layers with $512$ and $10$ neurons, respectively. The activation function in the first layer is ``ReLU'', while the final layer uses ``softmax''. This allows the network's output to be interpreted as a probability distribution over the set of $10$ possible classes. The numbers of parameters for the following layers are described in Tab.~\ref{tab_vgga}.
+\begin{table}[ht!]
+\footnotesize
+\def\arraystretch{1.25}
+\centering
+\begin{tabular}{cr}
+\toprule
+Layer & Parameters \\ \hline
+Conv. layer 1     & $1\,792$ \\
+Conv. layer 2     & $36\,928$ \\
+Conv. layer 3     & $73\,856$ \\
+Conv. layer 4     & $147\,584$ \\
+Conv. layer 5     & $295\,168$ \\
+Conv. layer 6     & $590\,080$ \\
+Conv. layer 7     & $590\,080$ \\
+Conv. layer 8     & $1\,180\,160$ \\
+Conv. layer 9     & $2\,359\,808$ \\
+Conv. layer 10    & $2\,359\,808$ \\
+Conv. layer 11    & $2\,359\,808$ \\
+Conv. layer 12    & $2\,359\,808$ \\
+Conv. layer 13    & $2\,359\,808$ \\\hline
+Fully connected 1 & $262\,656$ \\
+Fully connected 2 & $5\,130$ \\ 
+\bottomrule
+\end{tabular}\vspace{0.25cm}
+\caption{The numbers of parameters in the following layers corresponding to the model used for classification of CIFAR-10 dataset.}
+\label{tab_vgga}
+\end{table}
+The number of parameters in the first stage equals $14\,714\,688$, in the second $267\,786$, and the total number of parameters for the model is $14\,982\,474$.
+
+The second model undergoing the compression process considered in this paper is the VGG-16 deep convolutional neural network, configured for image classification on the CIFAR-100 dataset. The dataset comprises images categorized into $100$ distinct classes. The structure of this model is illustrated in Fig.~\ref{fig_vggb}.
+\begin{figure*}[!ht]
+\centering
+\includegraphics[scale=0.35]{figures/fig_vgg19.png}
+\caption{The diagram presenting the VGG-16 deep neural model used in the task of CIFAR-100 dataset images classification.}
+\label{fig_vggb}
+\end{figure*}
+
+This is a two-stage model, where the first stage (module) consists of convolutional and max-pooling layers. It follows the same structure as the model shown in Fig.~\ref{fig_vgga}. It contains $13$ parameterized layers with a total of $14\,714\,688$ parameters. The second stage is the classifier, built with $3$ fully connected, biased layers, containing $4096$, $4096$, and $100$ neurons, respectively. The first two layers use the ``ReLU'' activation function, while the last one uses ``softmax'' activation. The number of parameters in the second stage (module) is $19\,292\,260$, bringing the total number of parameters in the model to $34\,006\,948$. The numbers of parameters for the VGG-16 model in the following layers are presented in Table~\ref{tab_vggb}.
+\begin{table}[ht!]
+\footnotesize
+\def\arraystretch{1.25}
+\centering
+\begin{tabular}{cr}
+\toprule
+Layer & Parameters \\ \hline
+Conv. layer 1     & $1\,792$ \\
+Conv. layer 2     & $36\,928$ \\
+Conv. layer 3     & $73\,856$ \\
+Conv. layer 4     & $147\,584$ \\
+Conv. layer 5     & $295\,168$ \\
+Conv. layer 6     & $590\,080$ \\
+Conv. layer 7     & $590\,080$ \\
+Conv. layer 8     & $1\,180\,160$ \\
+Conv. layer 9     & $2\,359\,808$ \\
+Conv. layer 10    & $2\,359\,808$ \\
+Conv. layer 11    & $2\,359\,808$ \\
+Conv. layer 12    & $2\,359\,808$ \\
+Conv. layer 13    & $2\,359\,808$ \\\hline
+Fully connected 1 & $2\,101\,248$ \\
+Fully connected 2 & $16\,781\,312$ \\ 
+Fully connected 3 & $409\,700$ \\ 
+\bottomrule
+\end{tabular}\vspace{0.25cm}
+\caption{The numbers of parameters in the following layers corresponding to the VGG-16 used for classification of the CIFAR-100 dataset.}
+\label{tab_vggb}
+\end{table}
+
+% \subsection{Abstract}
+% The abstract appears immediately after the authors’ details, indented \mj{0.64}{cm} from the left
+% and right margins. The word “Abstract” should appear in 11-point bold type, centred above
+% the text of the abstract. The abstract text should be in 10-point font.
+
+
+\section{Compression of a convolutional layer}
+
+The aim of compressing convolutional layers is to reduce the number of parameters, which translates into a smaller model size and a decrease in the number of arithmetic operations (i.e., additions and multiplications). In the proposed method, this goal is achieved by approximating a number of $n_i$ filters $F^{(i)}_u$ for $u\!=\!0,1,\dots,n_i\!-\!1$ of the $i$-th convolutional layer with a linear combination of a smaller number $p_i$ (i.e., $p_i\!\ll\!n_i$) of the so-called prototype filters $P^{(i)}_v$ for $v\!=\!0,1,\dots,p_i\!-\!1$ (see Fig.~\ref{fig_conv_approx}). The prototype filters have the same size $s_i\!\times\!s_i\!\times\!d_i$ as the layer filters, and the linear combination coefficients $c_{uv}$ are stored in a matrix with $n_i\!\times\!p_i$ elements. The mentioned approximation can be described using the following formula:
+\begin{eqnarray}
+\overline{F}^{(i)}_u\!=\!\sum_{v=0}^{p_i-1}c^{(i)}_{uv}P^{(i)}_v
+\end{eqnarray}
+for $u\!=\!0,1,\dots,n_i\!-\!1$. Both the prototype filter forms and the linear combination coefficients are determined experimentally using a gradient optimization technique aimed at minimizing the Mean Absolute Error (MAE) calculated between the actual filters $F^{(i)}_u$ and their approximated variants $\overline{F}^{(i)}_u$.
+\begin{figure*}[!ht]
+\centering
+\includegraphics[scale=0.8]{figures/filters_approx.png}
+\caption{The diagram illustrating the approximation of layer filters as linear combinations of prototype filters (we skip layer index $i$ in the numbers of filters $n_i$ and $p_i$ for the purpose of readability).}
+\label{fig_conv_approx}
+\end{figure*}
+It should be noted that the proposed technique of reducing a number of parameters for a convolution layer is applied individually to each layer in the deep model.
+
+\subsection{Practical realization}
+
+An essential feature of the approximation technique is its implementation feasibility. Let the input data to the $i$-th convolution layer be a volume of size $l_i \times k_i \times d_i$. The processing of this input data with the approximate filters $\overline{F}^{(i)}_u$ can be divided into two stages. First, the input data is processed with prototype filters in a convolutional layer containing $p_i$ filters $P^{(i)}_u$ for $u = 0, 1, \dots, p_i - 1$, without bias and using a linear activation function. This produces a data volume of size $l_i \times k_i \times p_i$. The second step involves calculating linear combinations of the prototype filters, which is implemented using a {\it pointwise convolution}, i.e., a convolutional layer with $n_i$ filters, each of size $1 \times 1 \times p_i$. These filters contain the values of the linear combination coefficients $c^{(i)}_{uv}$, where $u$ is the filter index ($u = 0, 1, \dots, n_i - 1$) and $v$ is the index of the element within a filter ($v = 0, 1, \dots, p_i - 1$). This layer should include the same bias coefficients as the approximated layer, and the activation function should also match that of the approximated layer. This demonstrates that the applied approximation can be implemented using the same mechanism as the original layer's computation.
+
+\subsection{Compression efficiency}
+
+The compression efficiency of the method can be evaluated by comparing the number of parameters required by the approximate and original filters, as well as the number of arithmetic operations, such as additions and multiplications. The number of parameters required for the prototype filters and their linear combinations can be expressed by the following formula:
+\begin{eqnarray}
+L^{A(i)}_{PAR}\!=\!p_i(s^2_id_i\!+\!n_i)\!+\!n_i,
+\label{eq_conv_approx_par}
+\end{eqnarray}
+where the second term describes the number of bias parameters. By comparing formula (\ref{eq_conv_par}), which specifies the number of parameters required by a convolution layer, with (\ref{eq_conv_approx_par}), we can compute the compression ratio associated with the considered compression technique as:
+\begin{eqnarray}
+r^{C(i)}_{PAR}\!=\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2_id_i\!+\!1}{s^2_id_i\!+\!n_i\!+\!\displaystyle\left(\frac{n_i}{p_i}\right)}\right).
+\label{eq_conv_par_ratio}
+\end{eqnarray}
+Assuming that the product $s^2_i d_i$ is dominant, and $n_i$ is close to $d_i$, we can infer that the compression efficiency of the method is approximately:
+\begin{eqnarray}
+r^{C(i)}_{PAR}\!\approx\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2}{s^2_i\!+\!1}\right).
+\label{eq_conv_par_ratio_approx}
+\end{eqnarray}
+% However, even for $s_i\!\geq\!3$, the bracketed term in (\ref{eq_conv_par_ratio_approx}) remains close to one. Therefore, we can approximate the ratio as $(n_i/p_i)$. Let us consider the following example showing how the model's  compression ratio influences the number of arithmetic operations involved in its computations.\vspace{0.25cm}
+
+% \noindent{\bf Example.}\newline\vspace{-0.2cm}
+
+% For $n_i = 64$ filters of size $s_i = 3$, an input data volume with $d_i = 128$ features, and $p_i = 32$ prototype filters, we obtain the ratio $r^{C(i)}_{PAR} \approx 1.89$.\vspace{0.25cm}
+
+% Reducing the number of parameters allows scaling down the size of a deep model, but it also decreases the number of arithmetic operations. The number of additions required to process input data with approximate filters $\overline{F}^{(i)}_u$ can be calculated as:
+% \begin{eqnarray}
+% L^{A(i)}_{ADD}\!=\!l_ik_ip_i(s^2_id_i+n_i-1).
+% \label{eq_conv_approx_add}
+% \end{eqnarray}
+% Similarly, the ratio of the reduction in the number of additions can be calculated as:
+% \begin{eqnarray}
+% r^{C(i)}_{ADD}\!=\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2_id_i}{s^2_id_i\!+\!n_i\!+\!1}\right).
+% \label{eq_conv_add_ratio}
+% \end{eqnarray}
+% Using the same reasoning, we can conclude that this ratio is approximately equal to $(n_i/p_i)$.\vspace{0.25cm}
+
+% In the same way, it is possible to calculate the number of multiplications required by the approximate filters, as follows:
+% \begin{eqnarray}
+% L^{A(i)}_{MUL}\!=\!l_ik_ip_i(s^2_id_i+n_i).
+% \label{eq_conv_approx_add}
+% \end{eqnarray}
+% And we can also calculate the reduction ratio in the number of multiplications as:
+% \begin{eqnarray}
+% r^{C(i)}_{MUL}\!=\!\displaystyle\frac{n_i}{p_i}\left(\frac{s^2_id_i}{s^2_id_i\!+\!n_i}\right)\!\approx\!\frac{n_i}{p_i}.
+% \label{eq_conv_add_ratio}
+% \end{eqnarray}
+% \vspace{0.1cm}
+
+%%%%%%%%%%%%%%%%%%%%%%%
+From the presented analysis of the parameters and computational complexity of the approximated filters, we can conclude that it is possible to achieve a reduction in both the size and the number of computations of a convolutional layer, approximately equal to the ratio $(n_i/p_i)$.
+
+
+\section{Compression of fully connected layers}
+
+An analysis of formulas (\ref{eq_fully_add}) and (\ref{eq_fully_par}) shows that both the number of parameters and the computational complexity of a fully connected layer are determined by the product $m_if_i$, where $f_i$ is the size of the input data, and $m_i$ is the number of neurons in the layer. This product can take on a large value. For example with $f_i\!=\!4096$ and $m_i\!=\!4096$ (which are the values typical for VGG-16 model, see Table~\ref{tab_vggb}), we have $16$M of parameters in one layer. To reduce both the number of parameters and the computational complexity of fully connected layers, we adopt the approach explored in \cite{RobinettKepner2018,Alfordetal2019,PuchalaStokfiszewski2021}. This approach replaces fully connected layers with a reduced-connection structure inspired by the sparse topology of data-flow diagrams, commonly used in fast algorithms for computing discrete orthogonal transforms (e.g., discrete Fourier transform, discrete cosine transform \cite{BiZeng2004}). In this manner, the entire classifier module of the deep model can be replaced with a sparse structure. 
+
+Let $f_s$ represent the size of the input data to the classifier module, derived from the flattened output of the convolutional feature detection module. Similarly, let $f_e$ denote the size of the output data from the sparse structure, with the final classifier output denoted by $f_o$. It is important to note that both $f_s$ and $f_e$ must be integer powers of two. In this way, the classifier module, originally built with fully connected layers with $f_s$ input data and $f_o$ output data, can be replaced by a sparse structure consisting of $\log_2(f_s/f_e)$ sparsely connected layers, followed by a fully connected layer with $f_e$ inputs and $f_o$ outputs. The sizes of the successive sparse layers are reduced by a factor of two, starting from $f_s$ and ending with $f_e$ elements. This is why $f_s$ and $f_e$ are generally chosen as integer powers of two. In each sparse layer, the number of neurons matches the number of outputs for that layer. These neurons have reduced connections, with each neuron receiving only two inputs. Each neuron takes its inputs from the first and second halves of the input array, with positions corresponding to the neuron's index in the layer. The final fully connected layer adjusts the number of output elements to match the number of classes required by the classifier, which does not necessarily need to be an integer power of two. For example, in Fig.~\ref{fig_fully_approx}, we present a sparse classifier with $f_s\!=\!16$ inputs, $f_o\!=\!3$ outputs, and $f_e\!=\!4$, which is the nearest power of two greater than $f_o$.
+\begin{figure}[!ht]
+\centering
+\includegraphics[scale=0.9]{figures/sparse_approx_bis.png}
+\caption{An example of sparse neural network with $f_s\!=\!16$ input elements, $f_e\!=\!4$ elements ending the sparse block, and $f_o\!=\!3$ output elements of the network.}
+\label{fig_fully_approx}
+\end{figure}
+
+The sparse structure in Fig.~\ref{fig_fully_approx} consists of two sparse layers followed by one fully connected layer. The input data size is $16$ elements. In the first sparse layer, $8$ neurons reduce the data size to $8$ elements. The next sparse layer, with $4$ neurons, further reduces the size to $4$ elements. Finally, the fully connected layer adjusts the output to match the classifier's required output of $3$ classes.
+
+\subsection{Practical realization}
+
+The practical implementation of the proposed method for compressing fully connected layers requires a data reshaping layer and {\it depth-wise convolution}. In this context, depth-wise convolution refers to a variation of standard convolution where the operation is applied independently to each input channel.
+
+Let $(1,\overline{f}_i)$ denote the size of the tensor data at the input to the $i$-th layer in the sparse structure used to approximate a fully connected network. It is clear that $i\!=\!0,1,\dots,\log_2\left(f_s/f_e\right)\!-\!1$, where $\overline{f_0}\!=\!f_s$ and $\overline{f}_{\log_2(f_s/f_e)}\!=\!f_e$. The value $\overline{f}_i$ represents the number of channels. Notably, the output of the convolutional block must be reshaped to $(1,f_s)$. To implement a single layer in the sparse structure, the input data must first be reshaped to the size $(2,\overline{f}_i/2)$, resulting in a data tensor with $\overline{f}_i/2$ channels. Then, depth-wise convolution is applied with a kernel size of 2 elements, along with a bias and an appropriate activation function. The number of kernels is automatically set to $\overline{f}_i/2$. At the output, we obtain a tensor of size $(1,\overline{f}_i/2)\!=\!(1,\overline{f}_{i+1})$. If this is the last layer of the sparse block, the output data should be resized to $f_e$ elements and passed into the fully connected layer with $f_o$ neurons.
+
+\subsection{Compression efficiency}
+
+The number of parameters required by the sparse classifier can be calculated using the following formula:
+\begin{eqnarray}
+L_{PAR}\!=\!3(f_s\!-\!f_e)\!+\!f_o(f_e\!+\!1).
+\label{eq_fullY_apprx_par}
+\end{eqnarray}
+In a similar way, we can calculate the numbers of additions:
+\begin{eqnarray}
+L_{ADD}\!=\!2(f_s\!-\!f_e)\!+\!f_of_e,
+\label{eq_fullY_apprx_add}
+\end{eqnarray}
+and multiplications:
+\begin{eqnarray}
+L_{MUL}\!=\!2(f_s\!-\!f_e)\!+\!f_of_e.
+\label{eq_fullY_apprx_mul}
+\end{eqnarray}
+Since the sparse neurons can employ non-linear activation functions, we can also determine the total number of activation functions. This can be expressed as:
+\begin{eqnarray}
+L_{ACT}\!=\!f_s\!-\!f_e\!+\!f_o,
+\label{eq_fullY_apprx_act}
+\end{eqnarray}
+It is also obvious that this number is lower than that for a classifier built with fully connected layers, as long as $f_e\!>\!f_o$.
+
+% It is challenging to provide formulas for calculating the reduction ratios in the number of parameters and arithmetic operations, as these are highly dependent on the topology of the classifier built using fully connected layers. However, we can illustrate this with a simple example.\vspace{0.25cm}
+
+% \noindent{\bf Example.}\newline Let us consider the classifier module for the network have $4096$ elements at the input and 10 classes at the output. We assume that its implementation based on fully connected layers has two layers with $4096$ and $10$ neurons, respectively. By using formulas (\ref{eq_fully_add}) to (\ref{eq_fully_act}), we can calculate here the numbers of parameters as $L_{PAR}\!=\!16822282$, and both numbers of additions and multiplications as $L_{ADD}\!=\!L_{MUL}\!=\!16818176$. The number of activation functions equals $L_{ACT}\!=\!4106$. For the sparse realization, we take $f_s\!=\!4096$, $f_e\!=\!16$, and $f_o\!=\!10$. Now, with formulas (\ref{eq_fullY_apprx_par}) to (\ref{eq_fullY_apprx_act}), we can calculate the number of parameters as $L_{PAR}\!=\!12410$, and the numbers of additions and multiplications as $L_{ADD}\!=\!L_{MUL}\!=\!8320$. The number of activation functions is $L_{ACT}\!=\!4090$. By comparing the obtained results, it is evident that the number of activation functions required by the sparse function is smaller by $6$ functions. The obtained compression ratio both in a number of parameters and arithmetic operations is high and above $1300$ times for a number of parameters, and above $2000$ for a number of additions and multiplications.\vspace{0.25cm}
+
+% This simple example highlights the high efficiency of sparse networks in reducing the number of parameters and arithmetic operations. Additionally, the selection of such structures is often motivated by their ability to maintain or even improve classification accuracy, as discussed in studies \cite{RobinettKepner2018,Alfordetal2019,PuchalaStokfiszewski2021}, due to the regularization properties of pruned structures.
+
+
+\section{The proposed method for compression of Deep Neural Networks}
+
+In this section, we outline procedures to reduce the number of parameters in both convolutional and fully connected layers of DNN models, by employing the methods discussed in Sections III and IV.
+
+\subsection{Procedures for approximation of convolutional and fully connected modules}
+
+We first present the primary procedure responsible for approximating the overall DNN model.\vspace{0.25cm}
+
+\noindent{\bf Procedure 1.} {\it Main procedure.}
+\noindent For the given deep model of the artificial neural network\qq{,} perform the following steps appropriately for the convolutional (CNN) and fully connected (FCN) modules. {\it Input:} The original model and the training dataset. {\it Output:} The approximate and compressed model.
+\begin{enumerate}
+    \item Apply Procedure 2 to approximate all or only selected convolutional layers. This results in an approximate CNN model.
+    \item Tune up the obtained approximate CNN model using gradient-based methods by minimizing a loss function (e.g., {\it Mean Absolute Error} (MAE)) calculated between the outputs of the approximate and original CNN modules.  
+    \item Approximate the fully connected module using Procedure 3.
+    \item Build the approximate model of the whole network by combining both approximate convolutional and fully connected modules.
+    \item Fine-tune the obtained approximate model by training it on the required dataset in the same manner as the original model.
+    \item Finish.
+\end{enumerate}\vspace{0.25cm}
+
+Next, we introduce the following procedure for approximating filters of a convolutional layer. For the given convolution layer with index $i$, there are $n_i$ filters, denoted as $F^{(i)}_u$ for $u\!=\!0,1,\dots,n_i\!-\!1$. We assume an acceptable approximation error, $\epsilon_{F}$, understood in the sense of MAE distance (see (\ref{eq_filters_diff})), which is calculated between filters $F^{(i)}_u$ and their approximations with prototype filters.\vspace{0.25cm}
+
+\noindent{\bf Procedure 2.} {\it Approximation of a convolution layer.} This procedure allows one to approximate a convolutional layer. {\it Input:} A number $n_i$ of convolution filters, convolution filters $F^{(i)}_u$ for $u\!=\!0,1,\dots,n_i\!-\!1$, the acceptable error $\epsilon_{F}$ of filters approximation, and a number of epochs $E$ for the optimization step. {\it Output:} A number of prototype filters $p_i$, prototype filters $P^{(i)}_v$ for $v\!=\!0,1,\dots,p_i\!-\!1$, and the values of linear combination coefficients $c^{(i)}_{uv}$.
+\begin{enumerate}
+    \item Let $p_0\!=\!0$ and $p_1\!=\!n_i$.
+    \item Assume the number of prototype filters to be $p_i\!=\!\lceil n_i/2\rceil$. 
+    \item If $p_i$ equals $p_1$ then go to step 9.
+    \item For the given number $p_i$ randomize prototype filters $P^{(i)}_v$ for $v\!=\!0,1,\dots,p_i\!-\!1$ and linear combination coefficients $c^{(i)}_{uv}$ with $u\!=\!0,1,\dots,p_i\!-\!1$.
+    \item For the assumed number of epochs $E$, optimize  the value of MAE distance (\ref{eq_filters_diff}) using a gradient optimization technique applied to prototype filters $P^{(i)}_v$ and linear combination coefficients $c^{(i)}_{uv}$. 
+    \begin{eqnarray}
+        d(F^{(i)},\overline{F}^{(i)})\!=\!\frac{1}{n_i}\sum_{u=0}^{n_i-1}\|F^{(i)}_u-\overline{F}^{(i)}_u\|.
+        \label{eq_filters_diff}
+    \end{eqnarray}
+    \item If the obtained error of approximation is smaller than $\epsilon_{F}$, substitute $p_0\!=\!p_i$.
+    \item If the obtained error of approximation is higher or equal to $\epsilon_{F}$, substitute $p_1\!=\!p_i$.
+    \item Go to step 2.
+    \item Finish.
+\end{enumerate}\vspace{0.25cm}
+
+The final procedure we propose is designed to approximate the classifier module of a DNN model composed of fully connected layers.\vspace{0.25cm}
+
+\noindent{\bf Procedure 3.} {\it Approximation of fully connected layers.} The following procedure allows to approximate fully connected layers responsible for data classification. {\it Input:} $f_s$ is a size of input data to the classifier (it should be an integer power of $2$), $f_e$ represents the size of output data of the sparse structure (it should also be an integer power of $2$), $f_o$ is the size of output data of a classifier. {\it Output:} The sparse neural structure and its parameters consisting of $\log_2(f_s/f_e)\!+\!1$ layers.
+\begin{enumerate}
+    \item Built the sparse neural structure according to the proposed method (see Section VII).
+    \item Fine-tune the obtained sparse structure using a gradient-based technique with the required dataset. The input data should be the output of the original CNN module, and the output data should correspond to the expected output of the training dataset.
+    \item Finish.
+\end{enumerate}\vspace{0.25cm}
+
+The proposed procedure focuses on structural compression of deep neural networks by combining convolutional filter approximation and sparsification of fully connected layers.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% \subsection{Quantization of network parameters}
+
+% Quantization is a lossy process that reduces the size of parameter value representations. In the original model, parameter values are typically stored in memory as $32$-bit floating point numbers. This representation size of a single parameter can be reduced to $16$, or even $8$ bits.
+
+% Let $\{w_i\}$, for $i\!=\!0,1,\dots,M\!-\!1$, be the set of parameters undergoing the quantization process. Let $r$ represent the number of bits used for the new parameter representation. The quantization of the values of $w_i$ can then be performed using the following formula:
+% \begin{eqnarray}
+%     q_i\!=\!\left[Q\left(\frac{w_i}{w_{max}}\right)\right],
+%     \label{eq_quantization}
+% \end{eqnarray}
+% where $q_i$ is a value obtained after quantization, $[\cdot]$ describes the rounding operation, $Q\!=\!2^{r-1}\!-\!1$ represents the highest absolute value achievable after quantization. The value $w_{max}\!=\!\max(\left|w_i\right|)$ for $i\!=\!0,1,\dots,M\!-\!1$ indicates the maximum absolute value in the set of parameters. Since $-1\leq w_i/w_{max}\leq1$, the values of $q_i$ are integers that fall within the interval from $-Q$ to $Q$.
+
+% The reverse process, known as dequantization, reconstructs the values of parameters from their integer representations $q_i$, for $i\!=\!0,1,\dots,M\!-\!1$, using the following formula:
+% \begin{eqnarray}
+%     \overline{w}_i\!=\!w_{max}\left(\frac{q_i}{Q}\right).
+%     \label{eq_dequantization}
+% \end{eqnarray}
+% The values of parameters obtained after quantization are in general approximate, meaning that $\overline{w}_i\!\approx\!w_i$.
+
+% \subsection{Huffman coding of quantized parameters}
+
+% The values $q_i$, for $i\!=\!0,1,\dots,M\!-\!1$, are integers that can be further compressed. Assuming no correlation between the $q_i$ values and a non-uniform distribution of $q_i$, a good approach for further reducing data size is to apply the Huffman lossless coding technique \cite{Sayood:2018}. This compression method leverages the varying probabilities of symbols in the input data (in this case, the quantized values $q_i$) by assigning variable-length, non-prefix binary codes in the following manner: the more frequent a symbol, the shorter its binary code. This technique achieves lossless data compression.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% \subsection{Appendices}
+% If needed, authors may include appendices which follow the reference list. Each appendix should be lettered, for instance “Appendix A”, “Appendix B”, etc. If including long appendices, it may be better to include a permanent URL link to the document, e.g. a questionnaire instrument. Do not provide any URL in the initial submission that might provide information about the domain name of the authors’ institutional affiliations.
+
+\section{Experimental analysis}
+
+% In this section, we present and discuss the experimental results obtained in the task of compressing the two models described in Section V, which operate on the CIFAR-10 and CIFAR-100 datasets, respectively. In the first place, we present the results for CIFAR-10 dataset, followed by the results obtained for CIFAR-100. The aim of these experiments was to assess the effectiveness of the parameter reduction procedures outlined in Section VIII. In addition to evaluating the method's efficiency in reducing the number of parameters (the sizes of models proportionally), we also present results regarding the reduction in the number of arithmetic operations.
+
+In this section, we present and discuss the experimental results obtained for the compression of the two models described in Section V, which operate on the CIFAR-10 and CIFAR-100 datasets, respectively. First, we present the results for the CIFAR-10 dataset, followed by those obtained for CIFAR-100. The aim of these experiments is to assess the effectiveness of the parameter reduction procedures outlined in Section VIII. In addition to evaluating the reduction in the number of parameters, we also analyze the reduction in the number of arithmetic operations and the impact of the proposed approach on classification accuracy.
+
+\subsection{The model used to classify CIFAR-10 dataset}\vspace{0.25cm}
+
+In this experiment, the first step was to train the baseline model on the CIFAR-10 dataset. The baseline model achieved an image classification accuracy of $99.26\%$ on the training set and $93.29\%$ on the test set. This model (see Section V) requires a total of $14\,982\,474$ parameters. Once the baseline model was trained it was possible to reduce the number of parameters by applying approximation of both convolutional and densely connected modules. 
+
+The convolutional module was approximated by applying Procedure 2 (see Section VIII) individually to each convolutional layer for the following values of acceptable errors, $\epsilon_F=\{0.003, 0.004, 0.005, 0.006\}$. In this manner, we tested four different values of $\epsilon_F$. The numbers of prototype filters required to achieve the level of each threshold $\epsilon_F$ for the following layers are shown in Table~\ref{tab_filters_cifar10}. It was arbitrarily assumed that these numbers should not be smaller than $32$.
+\begin{table}[ht!]
+\centering
+\caption{The numbers of filters in each convolutional layer of the baseline model and the numbers of prototype filters used for approximation of CIFAR-10 model at various values of $\epsilon_F$}\label{tab_filters_cifar10}
+\begin{tabular}{cccccc}
+\hline
+      &          & \multicolumn{4}{c}{$\epsilon_F$} \\\cmidrule{3-6}
+Layer & Baseline & $0.003$ & $0.004$ & $0.005$ & $0.006$ \\
+\hline
+$1$  & $64$  & $64$  & $64$  & $64$ & $64$ \\
+$2$  & $64$  & $54$  & $48$  & $40$ & $32$ \\
+$3$  & $128$ & $100$ & $80$  & $64$ & $52$ \\
+$4$  & $128$ & $100$ & $84$  & $66$ & $54$ \\
+$5$  & $256$ & $160$ & $120$ & $90$ & $64$ \\
+$6$  & $256$ & $140$ & $96$  & $62$ & $34$ \\
+$7$  & $256$ & $140$ & $96$  & $62$ & $34$ \\
+$8$  & $512$ & $108$ & $38$  & $32$ & $32$ \\
+$9$  & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$10$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$11$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$12$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+$13$ & $512$ & $32$  & $32$  & $32$ & $32$ \\
+\hline
+\end{tabular}
+\end{table}
+
+By using the numbers of prototype filters in each convolutional layer, we can calculate the total numbers of additions ($L_{ADD}$), multiplications ($L_{MUL}$), parameters ($L_{PAR}$), and the model size in bytes (Size [B]) resulting from the reduction of parameter numbers for the approximation of the network's convolutional module. These results, along with the corresponding values calculated for the convolutional module of the baseline network, are presented in Table~\ref{tab_cifar10_results_approx_cnn}.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, and model sizes for the selected $\epsilon_F$ values for the approximation of the convolutional module in CIFAR-10 dataset classification, along with corresponding baseline network values.}\label{tab_cifar10_results_approx_cnn}
+\begin{tabular}{crrrr}
+\hline 
+$\epsilon_F$ & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & Size [B] \\
+\hline
+$0.003$ & $164\,308\,416$ & $164\,511\,744$ & $2\,308\,416$ & $9\,233\,664$ \\
+$0.004$ & $130\,377\,248$ & $130\,555\,904$ & $1\,791\,296$ & $7\,165\,184$ \\
+$0.005$ & $102\,260\,992$ & $102\,416\,384$ & $1\,518\,656$ & $6\,074\,624$ \\
+$0.006$ &  $79\,424\,896$ &  $79\,560\,704$	& $1\,309\,760$ & $5\,239\,040$ \\
+\hline
+Baseline & $313\,196\,544$	& $313\,196\,544$ & $14\,714\,688$ & $58\,858\,752$ \\
+\hline
+\end{tabular}
+\end{table}
+
+The densely connected module responsible for data classification was approximated with the sparse structure described with parameters $f_s\!=\!512$, $f_e\!=\!32$ and $f_o\!=\!10$, following the Procedure 3 described in Section VIII. It resulted in the approximated classifier module that can be described by the number of additions, multiplications, parameters, the model size in bytes, and the number of activation function calls presented in Table~\ref{tab_cifar10_results_sparse}.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, model size, and activation calls for the sparse and baseline classifier modules in CIFAR-10 classification.}\label{tab_cifar10_results_sparse}
+\begin{tabular}{cccccc}
+\hline 
+Type     & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & $L_{ACT}$ & Size [B] \\ \hline
+Sparse   & $1280$ & $1280$ & $1770$ & $490$ & $7080$ \\ \hline
+Baseline & $267\,264$ & $267\,264$ & $267\,786$ & $522$ & $1\,071\,144$ \\ \hline
+\end{tabular}
+\end{table}
+
+Apart from the results that are crucial to evaluate the efficiency of the methods in the reduction of the model size, equally important is the evaluation of the impact of model approximation on its classification efficiency measured by means of classification accuracy (see Table~\ref{tab_cifar10_classify}). It should be noted that the baseline model achieved classification accuracies of $99.26\%$ on the training set and $93.29\%$ on the test set.
+\begin{table}[ht!]
+\centering
+\caption{Results in classification accuracy on CIFAR-10 dataset for the approximate and baseline models.}\label{tab_cifar10_classify}
+\begin{tabular}{ccc}
+\hline 
+             & \multicolumn{2}{c}{Classification accuracy $[\%]$}\\\cmidrule{2-3}
+$\epsilon_F$ & Training set & Test set \\
+\hline
+$0.003$ & $99.00$ & $93.56$ \\
+$0.004$ & $99.04$ & $93.15$ \\
+$0.005$ & $98.98$ & $92.86$ \\
+$0.006$ & $98.95$ & $92.05$ \\
+\hline
+Baseline & $99.26$ & $93.29$ \\
+\hline
+\end{tabular}
+\end{table}
+
+The analysis of the numbers of prototype filters in Table~\ref{tab_filters_cifar10} reveals a high redundancy of filters in the last five convolutional layers. Regardless of the $\epsilon_F$ value, the method indicated the minimum number of $32$ filters for these layers. The first layer is crucial and could not be reduced, while the middle layers allow for reduction based on the $\epsilon_F$ value. Furthermore, comparing the values in Table~\ref{tab_cifar10_results_approx_cnn} reveals that the reduction ratio of additions in the convolutional module ranges from approximately $1.9$ to $3.9$, depending on the $\epsilon_F$ value. A similar pattern is observed for multiplications. However, the reduction ratios in the number of parameters (model sizes) ranges from approximately $6.3$ to $11.2$. The results in Table~\ref{tab_cifar10_results_sparse} also allow us to compare the sparse approximate classifier to the densely connected module in terms of additions, multiplications, parameters, sizes, and activation function calls. The reduction ratio for additions and multiplications in the classifier module is approximately $200$, while the reduction in parameters and module size is around $150$. It is a substantial improvement compared to the convolutional module. It is worth noting that the number of activation function calls is similar in both cases but slightly lower for the sparse approximation. It is expected that the approximation may reduce classification accuracy of the network. This effect is noticeable for values of $\epsilon_F$ in $\{0.004, 0.005, 0.006\}$. For $\epsilon_F\!=\!0.004$, the classification accuracy is reduced by only $0.14\%$. The most significant decrease occurs with $\epsilon_F\!=\! 0.006$, where accuracy drops by $1.14\%$. Remarkably, for $\epsilon_F\!=\!0.003$, we observe a notable result: the classification accuracy achieved with the approximated model surpasses that of the baseline network by $0.27\%$. This gain may be attributed to the regularization effect caused by the reduced network capacity due to its approximation.
+
+%quantization
+
+% Further reduction in model size is achievable through quantization (see Section VIII D). In our study, quantization was applied to reduce parameter precision from $32$ bits to $16$ and $8$ bits, as these values (integer multiples of $8$) are more memory-efficient for parameter representation. After quantization, the model size still can be further compressed using entropy coding; in this work, Huffman coding was employed. This approach is effective when the distribution of parameter values is non-uniform. 
+
+% The experiments demonstrate, the distribution of parameter values is indeed non-uniform and follows a Laplace-like distribution, which enhances the efficiency of entropy-based lossless compression. For instance, the parameter value distribution for the convolutional module for $\epsilon_F\!=\!0.006$, quantized to $8$ bits, is illustrated in Fig.~\ref{fig_cnn_approx_distr_cifar10}.
+% \begin{figure}[!ht]
+% \centering\vspace{-0.45cm}
+% \includegraphics[scale=0.5]{figures/cnn_006_8_cifar10.png}\vspace{-0.25cm}
+% \caption{The parameter value distribution for the convolutional module of CIFAR-10 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+% \label{fig_cnn_approx_distr_cifar10}
+% \end{figure}
+% Similar distribution can be observed in case of sparse approximation of classification module of the network. The parameter distribution for $\epsilon_F\!=\!0.006$ and quantization to $8$ bits is presented in Fig.~\ref{fig_dnn_approx_distr_cifar10}.
+% \begin{figure}[!ht]
+% \centering\vspace{-0.45cm}
+% \includegraphics[scale=0.5]{figures/dnn_006_8_cifar10.png}\vspace{-0.25cm}
+% \caption{The parameter value distribution for the sparse classifier module of CIFAR-10 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+% \label{fig_dnn_approx_distr_cifar10}
+% \end{figure}
+
+% The results of this experiment are presented separately for the convolutional module and sparse classifier module in Tables~\ref{quant_cnn_cifar10} and \ref{quant_dnn_cifar10}, respectively. The reported model sizes reflect both quantization (to $16$ or $8$ bits) and the effective bit count after Huffman coding. Results are provided for the selected values of $\epsilon_F\!=\!\{0.003, 0.004, 0.005, 0.006\}$. These tables also include the classification accuracy achieved by the quantized models. It should be noted that Huffman coding is a lossless compression technique and does not affect the classification process.
+
+% \begin{table*}[ht!]
+% \footnotesize
+% \centering
+% \caption{Quantization and entropy coding of approximate convolutional module for CIFAR-10 model}\label{quant_cnn_cifar10}
+% \begin{tabular}{cccccccc}
+% \hline
+% & \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+% threshold & entropy [bits] & size [B] & accuracy $[\%]$ & & entropy [bits] & size [B] & accuracy $[\%]$ \\
+% \hline
+% $0.003$   & $14.55$ & $4\,221\,462$ & $93.56$  & & $6.56$  & $1\,903\,067$ & $93.54$  \\
+% $0.004$   & $14.44$ & $3\,255\,506$ & $93.15$  & & $6.45$  & $1\,454\,901$ & $93.11$  \\
+% $0.005$   & $14.50$ & $2\,776\,191$ & $92.85$  & & $6.52$  & $1\,248\,632$ & $92.87$  \\
+% $0.006$   & $14.34$ & $2\,370\,291$ & $92.04$  & & $6.37$  & $1\,052\,274$ & $91.82$  \\
+% \hline
+% \end{tabular}
+% \end{table*}
+
+% \begin{table*}[ht!]
+% \footnotesize
+% \centering
+% \caption{Quantization and entropy coding of sparse classifier module for CIFAR-10 model}\label{quant_dnn_cifar10}
+% \begin{tabular}{cccccccc}
+% \hline
+% & \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+% threshold & entropy [bits] & size [B] & accuracy $[\%]$ & & entropy [bits] & size [B] & accuracy $[\%]$ \\
+% \hline
+% $0.003$   & $9.15$  & $2026$  & $93.56$  & & $4.75$  & $1050$    & $93.54$  \\
+% $0.004$   & $8.89$  & $1967$  & $93.15$  & & $4.73$  & $1048$    & $93.11$  \\
+% $0.005$   & $8.70$  & $1926$  & $92.85$  & & $4.65$  & $1030$    & $92.87$  \\
+% $0.006$   & $8.77$  & $1941$  & $92.04$  & & $4.62$  & $1023$    & $91.82$  \\
+% \hline
+% \end{tabular}
+% \end{table*}
+
+% Based on the results in Tables \ref{quant_cnn_cifar10} and \ref{quant_dnn_cifar10}, several important conclusions can be drawn. First, the model size reduction achieved through Huffman compression is more substantial for the classifier module. Second, the impact of quantization to $16$ bits on classification accuracy is minimal (a difference of just $0.001\%$) for $\epsilon_F\!=\!0.005$ and $0.006$. Additionally, quantizing to $8$ bits affects classification efficiency more significantly at $\epsilon_F\!=\!0.004$ and $0.006$. Interestingly, for $\epsilon_F\!=\!0.005$, the quantized model outperforms the non-quantized version. Lastly, at $\epsilon_F\!=\!0.003$, although the classification accuracy is by $0.002\%$ lower, it still surpasses the performance of the baseline model. 
+
+% Considering the results of approximation and subsequent quantization with entropy coding, we recommend the approximated model for $\epsilon_F\!=\!0.003$ quantized to $8$ bits as the optimal solution in this experiment. This model achieves a $0.25\%$ improvement in classification accuracy over the baseline model, along with an approximately $31$-fold reduction in model size.
+
+% %%%%%%%
+
+\subsection{The model used to classify CIFAR-100 dataset}\vspace{0.25cm}
+
+In the second part of the experimental study, we conducted the same series of experiments on the second model discussed in this paper, which focuses on the classification of the CIFAR-100 dataset. In the first place, Procedure 2 (see Section VIII) was executed to approximate the convolutional module for the following acceptable error levels, $\epsilon_F\!=\!\{0.003, 0.004, 0.005, 0.006\}$. The results from this step are shown in Table~\ref{tab_filters_cifar100}.
+\begin{table}[ht!]
+\centering
+\caption{The numbers of filters in each convolutional layer of the baseline model and the numbers of prototype filters used for approximation of CIFAR-100 model at various values of $\epsilon_F$}\label{tab_filters_cifar100}
+\begin{tabular}{cccccc}
+\hline
+      &          & \multicolumn{4}{c}{$\epsilon_F$} \\\cmidrule{3-6}
+Layer & Baseline & $0.003$ & $0.004$ & $0.005$ & $0.006$ \\
+\hline
+$1$  & $64$  & $64$  & $64$  & $64$  & $64$  \\
+$2$  & $64$  & $64$  & $52$  & $48$  & $42$  \\
+$3$  & $128$ & $128$ & $94$  & $78$  & $64$  \\
+$4$  & $128$ & $114$ & $102$ & $86$  & $76$  \\
+$5$  & $256$ & $200$ & $162$ & $130$ & $108$ \\
+$6$  & $256$ & $196$ & $160$ & $128$ & $100$ \\
+$7$  & $256$ & $208$ & $176$ & $148$ & $120$ \\
+$8$  & $512$ & $346$ & $270$ & $208$ & $158$ \\
+$9$  & $512$ & $304$ & $220$ & $146$ & $90$  \\
+$10$ & $512$ & $122$ & $54$  & $32$  & $32$  \\
+$11$ & $512$ & $32$  & $32$  & $32$  & $32$  \\
+$12$ & $512$ & $32$  & $32$  & $32$  & $32$  \\
+$13$ & $512$ & $32$  & $32$  & $32$  & $32$  \\
+\hline
+\end{tabular}
+\end{table}
+
+Analysis of the results indicates a high redundancy in the number of filters in the last 3 to 4 convolutional layers of the model, while the first layer consistently retains its initial number of filters. By applying the specified numbers of filters, we can create an approximate version of the convolutional module, characterized by the numbers of additions, multiplications, parameters, and module sizes, as presented in Table~\ref{tab_cifar100_results_approx_cnn} for selected values of $\epsilon_F$.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, and model sizes for the selected $\epsilon_F$ values in the approximation of the convolutional module for CIFAR-100 classification, along with corresponding baseline network values.}\label{tab_cifar100_results_approx_cnn}
+\begin{tabular}{crrrr}
+\hline 
+$\epsilon_F$ & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & Size [B] \\
+\hline
+$0.003$ & $244\,753\,728$ & $244\,998\,144$ & $5\,249\,856$ & $20\,999\,424$ \\
+$0.004$ & $196\,422\,656$ & $196\,632\,576$ & $3\,983\,040$ & $15\,932\,160$ \\
+$0.005$ & $162\,323\,680$ & $162\,512\,896$ & $3\,083\,968$ & $12\,335\,872$ \\
+$0.006$ & $134\,612\,736$ & $134\,782\,976$ & $2\,455\,616$ & $9\,822\,464$ \\
+\hline
+Baseline & $313\,196\,544$	& $313\,196\,544$ & $14\,714\,688$ & $58\,858\,752$ \\
+\hline
+\end{tabular}
+\end{table}
+The achieved reduction ratios for the number of additions and multiplications range from approximately $1.28$ for $\epsilon_F\!=\!0.003$ to $2.32$ for $\epsilon_F\!=\!0.006$. The reduction in the number of parameters, and consequently in module size, ranges from $2.8$ to $5.99$ for the selected values of $\epsilon_F$. Thus, we can observe that the potential reductions are smaller than those achieved with the network model used for classifying the CIFAR-10 dataset. These results are entirely expected, as the CIFAR-100 dataset is significantly more challenging.
+
+The next step is to approximate the classifier module, which is constructed with densely connected layers, by applying Procedure 3 from Section VIII. The results of this experiment are shown in Table~\ref{tab_cifar100_results_sparse}.
+\begin{table}[ht!]
+\centering
+\caption{The total additions, multiplications, parameters, model size, and activation calls for the sparse and baseline classifier modules in CIFAR-100 classification.}\label{tab_cifar100_results_sparse}
+\begin{tabular}{cccccc}
+\hline 
+Type     & $L_{ADD}$ & $L_{MUL}$ & $L_{PAR}$ & $L_{ACT}$ & Size [B] \\ \hline
+Sparse   & \hspace{-0.25cm}$20\,736$ & \hspace{-0.25cm}$20\,736$ & \hspace{-0.25cm}$24\,804$ & \hspace{-0.25cm}$4068$ & \hspace{-0.25cm}$99\,216$ \\ \hline
+Baseline & \hspace{-0.25cm}$19\,283\,968$ & \hspace{-0.25cm}$19\,283\,968$ & \hspace{-0.25cm}$19\,292\,260$ & \hspace{-0.25cm}$8292$ & \hspace{-0.25cm}$77\,169\,040$ \\ \hline
+\end{tabular}
+\end{table}
+
+The reduction in the sparse classification module is substantial, with approximately a $930$-fold decrease in additions and multiplications, and a $780$-fold decrease in the number of parameters.
+
+The approximation of both modules may impact the overall efficiency of the network model, measured by classification accuracy. To assess this impact, we conducted classification on the test set using the approximate model. The results of this experiment are presented in Table~\ref{tab_cifar100_classify}.
+\begin{table}[ht!]
+\centering
+\caption{Results in classification accuracy on CIFAR-100 dataset for the approximate and baseline models.}\label{tab_cifar100_classify}
+\begin{tabular}{ccc}
+\hline 
+             & \multicolumn{2}{c}{Classification accuracy $[\%]$}\\\cmidrule{2-3}
+$\epsilon_F$ & Training set & Test set \\
+\hline
+$0.003$ & $93.99$ & $72.39$ \\
+$0.004$ & $94.25$ & $72.44$ \\
+$0.005$ & $93.50$ & $71.55$ \\
+$0.006$ & $93.77$ & $71.38$ \\
+\hline
+Baseline & $93.41$ & $70.18$ \\
+\hline
+\end{tabular}
+\end{table}
+The classification results obtained with the baseline network model for the CIFAR-100 dataset are lower than those for CIFAR-10, achieving $93.41\%$ accuracy on the training set and $70.18\%$ on the test set. This outcome is expected, as the CIFAR-100 dataset is more complex, containing $100$ classes of different objects. Analysis of the results in Table~\ref{tab_cifar100_classify} shows that the approximate networks for all selected values of $\epsilon_F$ achieved better classification results on the test set. This improvement can be attributed to a regularization effect resulting from the reduction in the number of parameters.
+
+%quantization
+% Additional model size reduction is achievable through quantization and entropy coding. The results of these experiments are presented in Tables~\ref{quant_cnn_cifar100} and \ref{quant_dnn_cifar100} for the approximate convolutional module and also for the sparse approximation of the classification module. Lossless Huffman coding is effective only when the distribution of parameter values is non-uniform. Example distributions of parameter values for 8-bit quantization are shown in Fig.\ref{fig_cnn_approx_distr_cifar100} for the approximate convolutional module, and in Fig.\ref{fig_dnn_approx_distr_cifar100} for the sparse approximation of the densely connected classifier.
+% \begin{figure}[!ht]
+% \centering
+% \includegraphics[scale=0.5]{figures/cnn_006_8_cifar100.png}\vspace{-0.25cm}
+% \caption{The parameter value distribution for the convolutional module of CIFAR-100 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+% \label{fig_cnn_approx_distr_cifar100}
+% \end{figure}
+
+% \begin{figure}[!ht]
+% \centering
+% \includegraphics[scale=0.5]{figures/dnn_006_8_cifar100.png}\vspace{-0.25cm}
+% \caption{The parameter value distribution for the sparse classifier module of CIFAR-100 model for $\epsilon_F\!=\!0.006$, quantized to $8$ bits.}
+% \label{fig_dnn_approx_distr_cifar100}
+% \end{figure}
+
+% Analysis of the parameter value distributions in Figs.\ref{fig_cnn_approx_distr_cifar100} and \ref{fig_dnn_approx_distr_cifar100} indicates that these distributions are non-uniform (resembling Laplace distribution but with a higher standard deviation than that observed in the CIFAR-10 dataset), enabling lossless model size reduction. The average reduction in model sizes is shown in Tables \ref{quant_cnn_cifar100} and \ref{quant_dnn_cifar100}, with entropy values significantly lower than the actual representation resolution achieved by quantization to $16$ and $8$ bits.
+
+% \begin{table*}[ht!]
+% \centering
+% \caption{Quantization and entropy coding of approximate convolutional module for CIFAR-100 model}\label{quant_cnn_cifar100}
+% \begin{tabular}{p{2cm}p{1.5cm}p{1.5cm}p{1.5cm}p{0.25cm}p{1.5cm}p{1.5cm}p{1.5cm}}
+% \hline
+% & \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+% threshold & entropy & size      & accuracy & & entropy & size      & accuracy \\
+% \hline
+% $0.003$   & $14.65$ & $9\,598\,302$ &  $72.39$ & & $6.65$ & $4\,354\,314$ & $72.02$ \\
+% $0.004$   & $14.69$ & $7\,337\,991$ &  $72.44$ & & $6.69$ & $3\,342\,046$ & $72.18$ \\
+% $0.005$   & $14.68$ & $5\,684\,005$ &  $71.55$ & & $6.69$ & $2\,588\,409$ & $71.35$ \\
+% $0.006$   & $14.60$ & $4\,503\,444$ &  $71.39$ & & $6.60$ & $2\,036\,966$ & $71.11$ \\
+% \hline
+% \end{tabular}
+% \end{table*}
+
+% \begin{table*}[ht!]
+% \centering
+% \caption{Quantization and entropy coding of sparse approximation of the classification module for CIFAR-100 model}\label{quant_dnn_cifar100}
+% \begin{tabular}{p{2cm}p{1.5cm}p{1.5cm}p{1.5cm}p{0.25cm}p{1.5cm}p{1.5cm}p{1.5cm}}
+% \hline
+% & \multicolumn{3}{c}{Quantization $16$-bits} & & \multicolumn{3}{c}{Quantization $8$-bits} \\ \cmidrule{2-4}\cmidrule{6-8}
+% threshold & entropy & size    & accuracy & & entropy & size    & accuracy \\
+% \hline
+% $0.003$   & $13.90$ & $43\,110$ &  $72.39$ & & $7.08$ & $21\,959$ & $72.02$ \\
+% $0.004$   & $13.91$ & $43\,138$ &  $72.44$ & & $7.08$ & $21\,952$ & $72.18$ \\
+% $0.005$   & $13.87$ & $43\,002$ &  $71.55$ & & $7.04$ & $21\,834$ & $71.35$\\
+% $0.006$   & $13.90$ & $43\,100$ &  $71.39$ & & $7.08$ & $21\,937$ & $71.11$\\
+% \hline
+% \end{tabular}
+% \end{table*}
+
+% Analysis of the results in Tables~\ref{quant_cnn_cifar100} and \ref{quant_dnn_cifar100} reveals, first and foremost, that quantizing the model parameters in both the convolutional and sparse modules does not impact classification accuracy. Additionally, entropy coding using Huffman coding for $16$-bit quantization reduces the average number of bits needed to represent parameters to approximately $14.7$ for the convolutional module and $13.9$ for the sparse approximation of the classification module. This enables a reduction in model size by approximately $14$ times for $\epsilon_F\!=\!0.003$ and around $30$ times for $\epsilon_F\!=\!0.006$. With quantization to 8 bits per parameter, classification accuracy decreases by approximately $0.37\%$ for $\epsilon_F\!=\!0.003$ and by $0.28\%$ for $\epsilon_F\!=\!0.006$. However, these values remain higher than those for the baseline model. In this case, entropy coding reduces the effective bit width of parameter representation to around $6.69$ bits for the approximate convolutional model and $7.08$ bits for the sparse approximation of the classifier. The resulting model size reduction in this scenario is $30$-fold for $\epsilon_F\!=\!0.003$ and up to $66$-fold for $\epsilon_F\!=\!0.006$. Since all the quantized models achieve better classification results than the baseline model, we can recommend any of them based on the desired balance between model size and classification accuracy.
+
+\subsection{Comparison with existing approaches}\vspace{0.25cm}
+
+In Table~\ref{reduction_ratio_results}, we present the summarized results of reductions in the number of parameters, arithmetic operations, and model sizes obtained for both deep neural network architectures for all selected values of $\epsilon_F$ in $\{0.003, 0.004, 0.005, 0.006\}$. A precise comparison of these results with those from other studies is challenging, primarily because exact replicas of the models used by the authors of other works are not available.
+\begin{table*}[ht!]
+\centering
+\caption{Summary of reduction ratios in parameter numbers, arithmetic operations, and model sizes for the deep neural network models considered in the task of CIFAR-10 and CIFAR-100 datasets classification obtained for selected values of $\epsilon_F$.}\label{reduction_ratio_results}
+\begin{tabular}{ll}
+\hline
+\multicolumn{2}{c}{Deep network model for CIFAR-10 dataset} \\ \hline
+Parameters for convolutional module                      & $6.37x$ - $11.23x$  \\
+Parameters for densely connected module                  & $151x$              \\
+Total reduction in the number of parameters              & $6.48x$ - $11.42x$  \\
+Floating point operations for convolutional module       & $1.9x$ - $3.94x$    \\
+Floating point operations for densely connected module   & $208x$              \\
+Total reduction in the number of arithmetical operations & $1.9x$ - $3.9x$     \\
+% Full model size reduction with quantization              & $31.47x$ - $56.89x$ \\ 
+\hline
+\multicolumn{2}{c}{Deep network model for CIFAR-100 dataset} \\ \hline
+Parameters for convolutional module                      & $2.80x$ - $5.99x$   \\
+Parameters for densely connected module                  & $778x$              \\
+Total reduction in the number of parameters              & $6.44x$ - $13.7x$   \\
+Floating point operations for convolutional module       & $1.28x$ - $2.33x$   \\
+Floating point operations for densely connected module   & $930x$              \\
+Total reduction in the number of arithmetical operations & $1.36x$ - $2.47x$   \\
+% Full model size reduction with quantization              & $31.08x$ - $66.06x$ \\ 
+\hline
+\end{tabular}
+\end{table*}
+
+The method proposed in work \cite{Dentonetal} achieved a $3$-fold reduction in the number of parameters for the convolutional module and a $13$-fold reduction for the densely connected module, with a $1\%$ decrease in classification accuracy. The authors used in the experiments a $15$-layer neural network described in \cite{ZeilerFergus:2013} and the ImageNet $2012$ dataset. The reduction in the number of parameters for the convolutional module is comparable to the results obtained in this paper using the CIFAR-$10$ dataset. However, the parameter reduction achieved in this paper for the densely connected module is significantly higher. Moreover, in many cases, the reductions obtained in our study led to an improvement in classification accuracy.
+
+The authors of \cite{Zhangetal} reported a $2$-fold acceleration in calculations. The reduction in the number of arithmetic operations achieved in our study is comparable to those results for the convolutional module and significantly higher for the densely connected classifier. An analysis of \cite{Jaderbergetal} shows that their method resulted in a $3$-fold speed-up in calculations within the convolutional module, with a $1.5\%$ accuracy loss in character classification using a custom-designed $4$-layer convolutional network. In contrast, our experiments achieve comparable results with either no accuracy loss or a significantly smaller loss in classification accuracy.
+
+When compared to the results presented in \cite{IdelbayevCarreiraPerpinan}, where the authors achieved more than a $4$-fold reduction in the number of arithmetic operations for the VGG-$16$ model on the CIFAR-$10$ dataset while maintaining classification accuracy, the results obtained in this paper are less favorable. However, it should be noted that the model used in \cite{IdelbayevCarreiraPerpinan} for CIFAR-$10$ classification consisted of $16$ layers, and the reduction was applied exclusively to the convolutional layers.
+
+The results in \cite{Linetal} demonstrate a $3.2$-fold reduction in the number of parameters for the VGG-$16$ model on the ImageNet dataset, accompanied by a classification accuracy loss of approximately $4.11\%$. In comparison, this paper achieves a $13$-fold reduction in the number of parameters for the CIFAR-$100$ dataset while simultaneously improving classification accuracy. Similarly, the method described in \cite{Lietal} achieved a $3$-fold reduction in the number of parameters for the ResNet$20$ model, with a $3\%$ decrease in classification accuracy on the CIFAR-$100$ dataset.
+
+Lastly, techniques based on the knowledge distillation approach, as described in \cite{Bucilatal:2019} and \cite{BaCaruana:2014}, achieved $4$-fold and $10$-fold compression of model sizes, respectively, at the cost of a few percent decrease in classification accuracy.
+
+%The method proposed in \cite{Dentonetal} achieved a $3$-fold reduction in the number of parameters for the convolutional module and a $13$-fold reduction for the densely connected module, with a $1\%$ decrease in classification accuracy. The experiments involved a $15$-layer neural network described in \cite{ZeilerFergus:2013} and used the ImageNet 2012 dataset. The reduction in the number of parameters for the convolutional module is comparable to the results obtained in this paper using the CIFAR-10 dataset. However, the parameter reduction achieved here for the densely connected module is significantly higher. Furthermore, in many cases, the reductions obtained in our study led to an improvement in classification accuracy. The authors of \cite{Zhangetal} achieved a 2-fold acceleration in calculations. The reduction in the number of arithmetic operations in our paper is comparable for the convolutional module and significantly higher for the densely connected classifier. An analysis of the results presented in \cite{Jaderbergetal} shows that the authors achieved a $3$-fold speed-up in calculations within the convolutional module, with a $1.5\%$ accuracy loss in character classification using a custom-designed $4$-layer convolutional network. The results obtained in our experiments are comparable, with either no loss or a significantly smaller loss in classification accuracy. When compared to the results presented in \cite{IdelbayevCarreiraPerpinan}, where the authors achieved more than a $4$-fold reduction in the number of arithmetic operations for the VGG16 model on the CIFAR-10 dataset while maintaining classification accuracy, the results obtained in this paper are less favorable. However, it is important to note that the model used in \cite{IdelbayevCarreiraPerpinan} for classifying the CIFAR-10 dataset consisted of $16$ layers, and the reduction was applied exclusively to the convolutional layers. The results presented in \cite{Linetal} demonstrate a $3.2$-fold reduction in the number of parameters for the VGG-16 model on the ImageNet dataset, accompanied by a classification accuracy decrease of approximately $4.11\%$. In comparison, this paper achieves a $13$-fold reduction in the number of parameters for the CIFAR-100 dataset while simultaneously improving classification accuracy. Further on, the method described in \cite{Lietal} allowed for $3$-fold reduction in the number of parameters for ResNet20 model with $3\%$ decrease of classification accuracy of CIFAR-100 dataset. The techniques based on knowledge distillation approach in \cite{Bucilatal:2019} and \cite{BaCaruana:2014} allow for $4$-fold and $10$-fold compression of models sizes by the cost of a few percent decrease in classification accuracy.
+
+%quantization
+% The techniques discussed so far have not prioritized compressing deep neural network models; consequently, their authors have not incorporated methods like quantization or entropy coding. Both techniques were utilized in \cite{Hanetal}, where the authors achieved a $49$-fold reduction in the size of the VGG-16 model, with an accuracy loss of approximately $0.33\%$ on both the MNIST and ImageNet datasets. In contrast, our study achieved an even greater $66$-fold reduction without any loss in classification accuracy on the CIFAR-100 dataset. A $20$-fold reduction in the size of the VGG-16 model for the ILSVRC-12 dataset classification, with an accuracy loss of $1\%$, was accomplished using quantization to $8$ bits and fine-tuning techniques proposed in \cite{WuLengetal:2016}. Similarly, the adaptive quantization method applied to the VGG-16 model in \cite{Leeatal:2018} achieved a $4$-fold reduction in model size with a $2\%$ classification accuracy loss. Additionally, the quantization to $4$-bits technique from \cite{Banneratal:2019} resulted in an $8$-fold reduction in model size, at the cost of a few percentage points loss in classification accuracy. The results achieved in this study are significantly more favorable.
+
+%The results discussed so far have not focused on compressing deep neural network models, nor have they incorporated techniques such as quantization or entropy coding. Both techniques were utilized in \cite{Hanetal}, where the authors achieved a $49$-fold reduction in the size of the VGG-16 model, with an accuracy loss of approximately $0.33\%$ on both the MNIST and ImageNet datasets. In contrast, our study achieved an even greater $66$-fold reduction without any loss in classification accuracy on the CIFAR-100 dataset. A $20$-fold reduction in the size of the VGG-16 model for the ILSVRC-12 dataset classification, with an accuracy loss of $1\%$, was accomplished using quantization to $8$ bits and fine-tuning techniques proposed in \cite{WuLengetal:2016}. Similarly, the adaptive quantization method applied to the VGG-16 model in \cite{Leeatal:2018} achieved a $4$-fold reduction in model size with a $2\%$ classification accuracy loss. Additionally, the quantization to $4$-bits technique from \cite{Banneratal:2019} resulted in an $8$-fold reduction in model size, at the cost of a few percentage loss of classification accuracy.
+
+%-------------------------------------------------------------------------------------------------
+
+
+% \subsection{Figures and Tables}
+% Please ensure that all illustrations are clear and legible. Figures and tables should be inserted in appropriate places throughout the body text. Please do not group them together at the beginning or at the bottom of the paper. Figures and tables need to be numbered sequentially. In contrast to the caption belonging to a figure, which should always appear under the illustration, the caption of a table should always be positioned above the illustration. Caption text should be in 9-point. Text in tables and figures must be clearly legible, no less than 8-point and no more than 9-point.
+
+% \begin{table}[!h]
+% \small
+% \centering
+% \caption{Table captions should always be positioned above the illustration.}
+% \begin{tabular}{|c|c|c|}
+% \hline
+% &\textbf{Column 1}&\textbf{Column 2}\\
+% \hline
+% \textbf{Row A}&&\\
+% \hline
+% \textbf{Row B}&&\\
+% \hline
+% \textbf{Row C}&&\\
+% \hline
+% \end{tabular}
+% \end{table}
+
+% \begin{figure}[!h]
+% \centering
+% \includegraphics[width=.25\linewidth]{isd.png}
+% \caption{Captions belonging to a figure should always appear under the illustration.}
+% \end{figure}
+
+% Short captions should be centred between the margins while long captions, covering more
+% than one line, should be justified. If captions do not constitute a full sentence, they should
+% not have a period at the end. Leave whitespace of about \mj{0.6}{cm} around the area covered by
+% the figure/table and caption. Captions, labels, and other text in illustrations need to be in 9-
+% point type.
+
+\section{Conclusion}
+
+In this article, the authors present a comprehensive method of deep neural networks compression, based on structural sparsification approach. The proposed method involves approximation of kernels of convolutional neural network layers, utilization of sparse neural layers in the network classification module, and quantization of network parameters combined with entropy coding. The method has been thoroughly analyzed in terms of reduction of the storage space of the considered neural network models as well as the decrease in the number of arithmetic operations, compared to baseline model inspired by the VGG-16 network architecture for image classification, operating on the CIFAR-10 and CIFAR-100 datasets.
+
+The research demonstrated that in the exemplary task of image classification on the CIFAR-10 dataset, the proposed method achieves approximately a 31-fold reduction in network size while, at the same time, improving classification accuracy by 0.25\% and achieving nearly 2-fold reduction of the number of arithmetic operations, compared to the reference model based on the VGG-16 network architecture. For the CIFAR-100 dataset, it was observed that the method allows for up to a 66-fold reduction in network size, with a 1.2\% improvement in classification accuracy and nearly a 2.5-fold reduction in arithmetic operations compared to the mentioned baseline model. Such a high level of network size reduction was made possible, among other things, by the use of sparse structures with topologies inspired by ``divide-and-conquer'' algorithms (see \cite{RobinettKepner2018,Alfordetal2019,PuchalaStokfiszewski2021}) in place of densely connected layers. Experimental verification of this approach, combined with parameter quantization, constitutes one of the main contributions of the research. These results surpass those achieved by other previously presented methods of deep neural networks compression, as discussed in detail at the end of Section IV. Moreover, a distinguishing feature of the presented study, compared to known works on neural models compression, is its holistic approach to the analyzed problem. This involves the combined application and analysis of subsequent techniques for reducing the size of deep networks, starting from convolutional layers approximation, followed by the use of sparse structures in classification layers implementations, and culminating in the quantization and entropy coding of models parameters. To the best of the authors knowledge, such a comprehensive analysis has not been conducted in other studies, which focus on examining the mentioned stages of deep models compression process separately.
+
+It is worth emphasizing that the holistic approach presented in this work has enabled the clear formulation of an automated procedure for compressing deep neural networks, ready for straightforward practical implementation. Finally, it is worth noting that the presented method aligns fully with current trends in the development of hardware technologies for implementing artificial intelligence algorithms (such as hardware-based quantization of neural model parameters on graphics cards using new INT8 or INT4 data types). It also responds very well to the growing emphasis on the "green" approach in implementing AI-based algorithms (see e.g. \cite{Bolon:2024}), which focuses on reducing their energy requirements by optimizing the utilization of computational and memory resources of the devices on which the are executed, while at the same time minimizing the loss of their effectiveness associated with the mentioned constraints.
+
+% \subsection{Headers and Footers}
+% Headers and footers must be in 9-point text. All information in headers should be in \textsc{Small Caps}, respecting capital first letters. The first page header should include the long name of the conference (left justified).\par
+
+% On the even pages, the header should consist of authors’ names in the upper left corner and the short title of the paper in the upper right corner. If the paper title is too long to fit in the header, please abbreviate it and if necessary add an ellipsis (\ldots) at the end. On the odd pages, starting with page 3, the header should be the short name of the conference, aligned right. Please do not add any page numbers in the paper. When the conference proceedings are complete, they will be added in the centre of the footer.
+
+% \subsection{Footnotes}
+% Avoid footnotes unless absolutely necessary. For referring to a footnote, superscript numerals should be used. It can be placed either directly after the word to be discussed or -- if it is related to a phrase or a sentence -- following the punctuation mark (comma, semicolon, or period). Footnotes need to be numbered sequentially and appear at the bottom of the page\footnote{A footnote should appear like this. Please ensure that your footnotes are complete, fully punctuated sentences.}. Do not use a footnote separator. Please note that footnotes should not appear in the abstract. Footnotes should be in 8-point text.
+
+% \subsection{Equations and Program Code}
+% Formulae are centred and numbered consecutively. The formulae numbers should be enclosed in parentheses to the right. An extra line should be placed above and below the
+% displayed expression; for example:
+
+% \begin{equation}
+% %\int\limits_{-\infty}^{+\infty}{e^{-x^2}\,\mathrm{d}x}=\sqrt{\pi}
+% x+y=z
+% \end{equation}%\vspace*{\parskip}
+
+% Program code snippets should be set in typewriter font as follows:
+
+% \footnotesize
+% \begin{verbatim}
+%       function checkDateFormat($date)
+%       {
+%         //match the format of the date
+%         if (preg_match ("/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/", $date, $parts))
+%         {
+%           //check whether the date is valid or not
+%           if(checkDate($parts[2],$parts[3],$parts[1]))
+%             return true;
+%           else
+%             return false;
+%         }
+%         else
+%           return false;
+%       }
+% \end{verbatim}
+% \normalsize
+
+% \subsection{Length of Contributions}
+% Full papers must not exceed 12 pages, including references and appendices. Short papers must not exceed 8 pages, including references and appendices. Posters must not exceed 4 pages including references.
+
+% \subsection{In-line Citations and Reference List}
+% The reference section should appear at the end of the paper. References must be ordered alphabetically. Please make sure that all references are correctly listed. Only include references that are connected with the work presented in your paper. Write all references using the Latin alphabet.\par
+
+% For citations in the text, use consecutive numbers placed in square brackets. Please write \cite{p3,p4,p5} for consecutive references and \cite{p2}, \cite{p4} for non-consecutive references. The numbers in the reference section need to be without square brackets. See below a sample reference list with entries for journal articles \cite{p3}, book chapters \cite{p2}, books \cite{p5}, conference proceedings \cite{p4} and URLs \cite{p1}.\par
+
+% An ISD referencing style that can be installed in popular reference management
+% software and used in reference and bibliography formatting can be found on the ISD web
+% site.
+
+%\printbibliography
+
+\bibliographystyle{splncs03}
+\bibliography{references}
+
+\end{document}

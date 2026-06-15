@@ -1,0 +1,70 @@
+In this section, we outline procedures to reduce the number of parameters in both convolutional and fully connected layers of DNN models, by employing the methods discussed in Sections III and IV. Additionally, we address parameter quantization and Huffman lossless coding as supplementary steps that can be applied if needed. 
+
+\subsection{Procedures for approximation of convolutional and fully connected modules}
+
+We first present the primary procedure responsible for approximating the overall DNN model.\vspace{0.25cm}
+
+\noindent{\bf Procedure 1.} {\it Main procedure.}
+\noindent For the given deep model of the artificial neural network\qq{,} perform the following steps appropriately for the convolutional (CNN) and fully connected (FCN) modules. {\it Input:} The original model and the training dataset. {\it Output:} The approximate model which can be quantized and compressed, if required.
+\begin{enumerate}
+    \item Apply Procedure 2 to approximate all or only selected convolutional layers. This results in an approximate CNN model.
+    \item Tune up the obtained approximate CNN model using gradient-based methods by minimizing a loss function (e.g., {\it Mean Absolute Error} (MAE)) calculated between the outputs of the approximate and original CNN modules.  
+    \item Approximate the fully connected module using Procedure 3.
+    \item Build the approximate model of the whole network by combining both approximate convolutional and fully connected modules.
+    \item Fine-tune the obtained approximate model by training it on the required dataset in the same manner as the original model.
+    \item Apply quantization if required.
+    \item Use Huffman coding to compress layers' parameters after quantization, if required.
+    \item Finish.
+\end{enumerate}\vspace{0.25cm}
+
+Next, we introduce the following procedure for approximating filters of a convolutional layer. For the given convolution layer with index $i$, there are $n_i$ filters, denoted as $F^{(i)}_u$ for $u\!=\!0,1,\dots,n_i\!-\!1$. We assume an acceptable approximation error, $\epsilon_{F}$, understood in the sense of MAE distance (see (\ref{eq_filters_diff})), which is calculated between filters $F^{(i)}_u$ and their approximations with prototype filters.\vspace{0.25cm}
+
+\noindent{\bf Procedure 2.} {\it Approximation of a convolution layer.} This procedure allows one to approximate a convolutional layer. {\it Input:} A number $n_i$ of convolution filters, convolution filters $F^{(i)}_u$ for $u\!=\!0,1,\dots,n_i\!-\!1$, the acceptable error $\epsilon_{F}$ of filters approximation, and a number of epochs $E$ for the optimization step. {\it Output:} A number of prototype filters $p_i$, prototype filters $P^{(i)}_v$ for $v\!=\!0,1,\dots,p_i\!-\!1$, and the values of linear combination coefficients $c^{(i)}_{uv}$.
+\begin{enumerate}
+    \item Let $p_0\!=\!0$ and $p_1\!=\!n_i$.
+    \item Assume the number of prototype filters to be $p_i\!=\!\lceil n_i/2\rceil$. 
+    \item If $p_i$ equals $p_1$ then go to step 9.
+    \item For the given number $p_i$ randomize prototype filters $P^{(i)}_v$ for $v\!=\!0,1,\dots,p_i\!-\!1$ and linear combination coefficients $c^{(i)}_{uv}$ with $u\!=\!0,1,\dots,p_i\!-\!1$.
+    \item For the assumed number of epochs $E$, optimize  the value of MAE distance (\ref{eq_filters_diff}) using a gradient optimization technique applied to prototype filters $P^{(i)}_v$ and linear combination coefficients $c^{(i)}_{uv}$. 
+    \begin{eqnarray}
+        d(F^{(i)},\overline{F}^{(i)})\!=\!\frac{1}{n_i}\sum_{u=0}^{n_i-1}\|F^{(i)}_u-\overline{F}^{(i)}_u\|.
+        \label{eq_filters_diff}
+    \end{eqnarray}
+    \item If the obtained error of approximation is smaller than $\epsilon_{F}$, substitute $p_0\!=\!p_i$.
+    \item If the obtained error of approximation is higher or equal to $\epsilon_{F}$, substitute $p_1\!=\!p_i$.
+    \item Go to step 2.
+    \item Finish.
+\end{enumerate}\vspace{0.25cm}
+
+The final procedure we propose is designed to approximate the classifier module of a DNN model composed of fully connected layers.\vspace{0.25cm}
+
+\noindent{\bf Procedure 3.} {\it Approximation of fully connected layers.} The following procedure allows to approximate fully connected layers responsible for data classification. {\it Input:} $f_s$ is a size of input data to the classifier (it should be an integer power of $2$), $f_e$ represents the size of output data of the sparse structure (it should also be an integer power of $2$), $f_o$ is the size of output data of a classifier. {\it Output:} The sparse neural structure and its parameters consisting of $\log_2(f_s/f_e)\!+\!1$ layers.
+\begin{enumerate}
+    \item Built the sparse neural structure according to the proposed method (see Section VII).
+    \item Fine-tune the obtained sparse structure using a gradient-based technique with the required dataset. The input data should be the output of the original CNN module, and the output data should correspond to the expected output of the training dataset.
+    \item Finish.
+\end{enumerate}\vspace{0.25cm}
+
+Lastly, if necessary, the following two operations can be used to compress models by reducing the size of parameter value representations via quantization and by applying lossless compression to the quantized parameter values.
+
+\subsection{Quantization of network parameters}
+
+Quantization is a lossy process that reduces the size of parameter value representations. In the original model, parameter values are typically stored in memory as $32$-bit floating point numbers. This representation size of a single parameter can be reduced to $16$, or even $8$ bits.
+
+Let $\{w_i\}$, for $i\!=\!0,1,\dots,M\!-\!1$, be the set of parameters undergoing the quantization process. Let $r$ represent the number of bits used for the new parameter representation. The quantization of the values of $w_i$ can then be performed using the following formula:
+\begin{eqnarray}
+    q_i\!=\!\left[Q\left(\frac{w_i}{w_{max}}\right)\right],
+    \label{eq_quantization}
+\end{eqnarray}
+where $q_i$ is a value obtained after quantization, $[\cdot]$ describes the rounding operation, $Q\!=\!2^{r-1}\!-\!1$ represents the highest absolute value achievable after quantization. The value $w_{max}\!=\!\max(\left|w_i\right|)$ for $i\!=\!0,1,\dots,M\!-\!1$ indicates the maximum absolute value in the set of parameters. Since $-1\leq w_i/w_{max}\leq1$, the values of $q_i$ are integers that fall within the interval from $-Q$ to $Q$.
+
+The reverse process, known as dequantization, reconstructs the values of parameters from their integer representations $q_i$, for $i\!=\!0,1,\dots,M\!-\!1$, using the following formula:
+\begin{eqnarray}
+    \overline{w}_i\!=\!w_{max}\left(\frac{q_i}{Q}\right).
+    \label{eq_dequantization}
+\end{eqnarray}
+The values of parameters obtained after quantization are in general approximate, meaning that $\overline{w}_i\!\approx\!w_i$.
+
+\subsection{Huffman coding of quantized parameters}
+
+The values $q_i$, for $i\!=\!0,1,\dots,M\!-\!1$, are integers that can be further compressed. Assuming no correlation between the $q_i$ values and a non-uniform distribution of $q_i$, a good approach for further reducing data size is to apply the Huffman lossless coding technique \cite{Sayood:2018}. This compression method leverages the varying probabilities of symbols in the input data (in this case, the quantized values $q_i$) by assigning variable-length, non-prefix binary codes in the following manner: the more frequent a symbol, the shorter its binary code. This technique achieves lossless data compression.
